@@ -1,0 +1,4365 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>네이버 축구 국가대표팀 검색 서비스 개선 — 종합 보고서 + 시안</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;900&family=Noto+Serif+KR:wght@700&display=swap" rel="stylesheet">
+<style>
+/* RESET */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+
+/* TOP BAR */
+.unified-topbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 9999;
+  background: #fff; border-bottom: 1px solid #E9E9EC;
+  display: flex; align-items: center; height: 50px; padding: 0 20px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+}
+.utb-logo { font-size: 15px; font-weight: 900; color: #03C75A; margin-right: 14px; white-space: nowrap; }
+.utb-divider { width: 1px; height: 18px; background: #E9E9EC; margin: 0 14px; flex-shrink: 0; }
+.utb-title { font-size: 13px; font-weight: 700; color: #1C1C1C; white-space: nowrap; }
+.utb-tabs { display: flex; margin-left: 20px; gap: 4px; }
+.utb-tab {
+  font-size: 13px; font-weight: 600; padding: 6px 16px; border-radius: 20px;
+  cursor: pointer; color: #737373; border: none; background: transparent;
+  font-family: 'Noto Sans KR', sans-serif; transition: .15s; white-space: nowrap;
+}
+.utb-tab.active { background: #E8F9EF; color: #03C75A; font-weight: 700; }
+.utb-tab:hover:not(.active) { background: #F0F0F3; color: #1C1C1C; }
+.utb-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.utb-dl {
+  background: #03C75A; color: #fff; border: none; border-radius: 20px;
+  padding: 7px 18px; font-size: 12px; font-weight: 700; cursor: pointer;
+  font-family: 'Noto Sans KR', sans-serif; transition: background .15s; white-space: nowrap;
+}
+.utb-dl:hover { background: #03AA4E; }
+
+/* PAGE WRAPPERS */
+.page-wrap { display: none; }
+.page-wrap.active { display: block; }
+
+/* REPORT CSS */
+
+    :root {
+      --primary: #03C75A;
+      --primary-dark: #00a046;
+      --accent: #1a7f37;
+      --text: #1a1a1a;
+      --text-light: #555;
+      --border: #e0e0e0;
+      --bg: #ffffff;
+      --bg-section: #f8fafb;
+      --bg-code: #f3f4f6;
+      --shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+      font-size: 15px;
+      line-height: 1.8;
+      color: var(--text);
+      background: #f0f2f5;
+    }
+
+    /* Layout */
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 260px;
+      flex-shrink: 0;
+      background: #1a1a2e;
+      color: #ccc;
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      overflow-y: auto;
+      z-index: 100;
+      padding: 24px 0;
+    }
+    .sidebar-logo {
+      padding: 0 20px 20px;
+      border-bottom: 1px solid #2a2a3e;
+      margin-bottom: 16px;
+    }
+    .sidebar-logo .badge {
+      display: inline-block;
+      background: var(--primary);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+    .sidebar-logo h2 {
+      font-size: 13px;
+      font-weight: 600;
+      color: #eee;
+      line-height: 1.5;
+    }
+    .sidebar nav a {
+      display: block;
+      padding: 7px 20px;
+      font-size: 12.5px;
+      color: #aaa;
+      text-decoration: none;
+      transition: all 0.15s;
+      border-left: 3px solid transparent;
+    }
+    .sidebar nav a:hover {
+      color: var(--primary);
+      background: rgba(3,199,90,0.07);
+      border-left-color: var(--primary);
+    }
+    .sidebar nav .section-header {
+      padding: 14px 20px 4px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #666;
+    }
+
+    /* Main */
+    .main {
+      margin-left: 260px;
+      flex: 1;
+      padding: 32px 24px;
+      max-width: calc(100% - 260px);
+    }
+
+    /* Download bar */
+    .download-bar {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 24px;
+      margin-bottom: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: var(--shadow);
+    }
+    .download-bar .meta {
+      font-size: 13px;
+      color: var(--text-light);
+    }
+    .download-bar .meta strong { color: var(--text); }
+    .download-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 9px 20px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s;
+    }
+    .download-btn:hover { background: var(--primary-dark); }
+
+    /* Report content */
+    .report {
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* Report header */
+    .report-header {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      color: #fff;
+      padding: 48px 48px 40px;
+      position: relative;
+      overflow: hidden;
+    }
+    .report-header::before {
+      content: '⚽';
+      position: absolute;
+      right: 40px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 80px;
+      opacity: 0.15;
+    }
+    .report-header .label {
+      display: inline-block;
+      background: var(--primary);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 4px;
+      margin-bottom: 16px;
+      letter-spacing: 0.05em;
+    }
+    .report-header h1 {
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1.4;
+      margin-bottom: 12px;
+      max-width: 700px;
+    }
+    .report-header .subtitle {
+      font-size: 13px;
+      color: rgba(255,255,255,0.65);
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .report-header .subtitle span::before {
+      content: '•';
+      margin-right: 6px;
+      color: var(--primary);
+    }
+
+    /* Content area */
+    .report-content {
+      padding: 40px 48px;
+    }
+
+    /* Headings */
+    .report-content h2 {
+      font-size: 20px;
+      font-weight: 700;
+      color: #1a1a2e;
+      margin: 48px 0 16px;
+      padding: 0 0 12px;
+      border-bottom: 2px solid var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .report-content h2:first-child { margin-top: 0; }
+    .report-content h3 {
+      font-size: 16px;
+      font-weight: 700;
+      color: #2a2a2e;
+      margin: 28px 0 12px;
+      padding-left: 10px;
+      border-left: 3px solid var(--primary);
+    }
+    .report-content h4 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 20px 0 8px;
+    }
+
+    /* Paragraphs */
+    .report-content p {
+      margin-bottom: 14px;
+      color: var(--text);
+    }
+
+    /* Tables */
+    .report-content table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 24px;
+      font-size: 13px;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 0 0 1px var(--border);
+    }
+    .report-content th {
+      background: #1a1a2e;
+      color: #fff;
+      padding: 10px 14px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .report-content td {
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    .report-content tr:last-child td { border-bottom: none; }
+    .report-content tr:nth-child(even) td { background: #f9fafb; }
+    .report-content tr:hover td { background: #f0fdf4; }
+
+    /* Code blocks */
+    .report-content pre {
+      background: #1a1a2e;
+      color: #e2e8f0;
+      padding: 20px 24px;
+      border-radius: 8px;
+      margin: 16px 0 24px;
+      overflow-x: auto;
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+    .report-content code {
+      background: var(--bg-code);
+      color: #d63031;
+      padding: 2px 5px;
+      border-radius: 3px;
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      font-size: 12.5px;
+    }
+    .report-content pre code {
+      background: none;
+      color: inherit;
+      padding: 0;
+    }
+
+    /* Lists */
+    .report-content ul, .report-content ol {
+      margin: 8px 0 16px 20px;
+    }
+    .report-content li {
+      margin-bottom: 5px;
+      line-height: 1.7;
+    }
+    .report-content ul li::marker { color: var(--primary); }
+
+    /* Blockquotes */
+    .report-content blockquote {
+      border-left: 4px solid var(--primary);
+      background: #f0fdf4;
+      padding: 12px 20px;
+      margin: 16px 0;
+      border-radius: 0 6px 6px 0;
+      font-style: italic;
+      color: var(--text-light);
+    }
+
+    /* HR */
+    .report-content hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 36px 0;
+    }
+
+    /* Strong */
+    .report-content strong { color: var(--text); font-weight: 700; }
+
+    /* Priority badges in text */
+    .report-content td:has(strong) { }
+
+    /* Footer */
+    .report-footer {
+      background: var(--bg-section);
+      border-top: 1px solid var(--border);
+      padding: 24px 48px;
+      font-size: 12px;
+      color: var(--text-light);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Scroll to top */
+    .scroll-top {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 44px;
+      height: 44px;
+      font-size: 18px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+      z-index: 200;
+    }
+    .scroll-top:hover { background: var(--primary-dark); }
+
+    @media print {
+      .sidebar, .download-bar, .scroll-top { display: none; }
+      .main { margin-left: 0; max-width: 100%; padding: 0; }
+      .report { box-shadow: none; }
+    }
+
+    @media (max-width: 900px) {
+      .sidebar { display: none; }
+      .main { margin-left: 0; max-width: 100%; }
+      .report-content { padding: 24px 20px; }
+      .report-header { padding: 32px 24px; }
+      .report-footer { padding: 20px 24px; flex-direction: column; gap: 8px; }
+    }
+  
+.sidebar { top: 50px !important; }
+.layout { padding-top: 50px; min-height: 100vh; }
+
+/* MOCKUPS CSS */
+
+/* ───────────────────────────── DESIGN TOKENS (Naver Sports) ─────────────────────────────── */
+:root {
+  --nv-green:      #03C75A;
+  --nv-green-dark: #03AA4E;
+  --nv-green-bg:   #E8F9EF;
+  --nv-blue:       #1878FF;
+  --nv-red:        #FC4C4E;
+  --nv-yellow:     #FCC029;
+
+  --text-1: #1C1C1C;
+  --text-2: #404040;
+  --text-3: #737373;
+  --text-4: #8C8C8C;
+  --text-5: #939396;
+
+  --bg-0: #FFFFFF;
+  --bg-1: #F7F7F9;
+  --bg-2: #F0F0F3;
+  --bg-3: #F5F5F8;
+  --bg-hover: #FAFAFB;
+
+  --border-1: #E9E9EC;
+  --border-2: #F0F0F0;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 20px;
+
+  --font-kr: 'Noto Sans KR', 'Apple SD Gothic Neo', -apple-system, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-kr);
+  background: #EEEEF2;
+  color: var(--text-1);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ───────────────────── PAGE NAV ───────────────────── */
+.page-nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  background: #fff;
+  border-bottom: 1px solid var(--border-1);
+  display: flex; align-items: center; height: 48px; padding: 0 24px; gap: 0;
+}
+.page-nav .logo {
+  display: flex; align-items: center; gap: 6px; margin-right: 20px;
+}
+.naver-logo-svg {
+  width: 56px; height: 16px;
+}
+.page-nav .divider { width: 1px; height: 18px; background: var(--border-1); margin: 0 16px; }
+.page-nav .site-title { font-size: 14px; font-weight: 700; color: var(--text-1); }
+.nav-links { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.nav-links a {
+  font-size: 12px; font-weight: 500; color: var(--text-3); text-decoration: none;
+  padding: 5px 12px; border-radius: var(--radius-xl); transition: .15s;
+  white-space: nowrap;
+}
+.nav-links a:hover { color: var(--text-1); background: var(--bg-2); }
+.nav-links a.active { color: var(--nv-green); font-weight: 700; background: var(--nv-green-bg); }
+.dl-btn {
+  margin-left: 12px; background: var(--nv-green); color: #fff; font-size: 12px; font-weight: 700;
+  padding: 6px 16px; border-radius: var(--radius-xl); border: none; cursor: pointer; font-family: var(--font-kr);
+  text-decoration: none; display: inline-flex; align-items: center;
+}
+
+/* ───────────────────── HERO ───────────────────── */
+.hero {
+  background: #fff;
+  border-bottom: 1px solid var(--border-1);
+  padding: 80px 24px 60px;
+  text-align: center;
+  margin-top: 48px;
+}
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--nv-green-bg); color: var(--nv-green); font-size: 11px; font-weight: 700;
+  padding: 4px 12px; border-radius: var(--radius-xl); letter-spacing: .04em; margin-bottom: 20px;
+}
+.hero h1 { font-size: clamp(24px, 4vw, 48px); font-weight: 900; line-height: 1.25; margin-bottom: 12px; color: var(--text-1); }
+.hero h1 em { color: var(--nv-green); font-style: normal; }
+.hero .sub { font-size: 15px; color: var(--text-3); line-height: 1.8; max-width: 520px; margin: 0 auto 36px; }
+.hero-meta { display: flex; gap: 24px; justify-content: center; flex-wrap: wrap; }
+.hero-meta-item { font-size: 12px; color: var(--text-4); display: flex; flex-direction: column; gap: 2px; align-items: center; }
+.hero-meta-item strong { font-size: 18px; font-weight: 700; color: var(--text-1); }
+
+/* ───────────────────── SECTION ───────────────────── */
+.section { padding: 72px 24px; }
+.section-inner { max-width: 1280px; margin: 0 auto; }
+.section-header { margin-bottom: 48px; }
+.section-tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 700; color: var(--nv-green); letter-spacing: .06em; text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.section-tag::before { content: ''; display: block; width: 14px; height: 2px; background: var(--nv-green); }
+.section h2 { font-size: clamp(20px, 3vw, 32px); font-weight: 900; color: var(--text-1); line-height: 1.3; }
+.section .desc { font-size: 14px; color: var(--text-3); margin-top: 8px; line-height: 1.7; max-width: 600px; }
+
+/* ───────────────────── MOCKUP LAYOUT ───────────────────── */
+.mockup-row {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 40px;
+  align-items: start;
+  margin-bottom: 80px;
+}
+.mockup-row.reverse { grid-template-columns: 1fr 280px; }
+.mockup-row.reverse .phone-col { order: 2; }
+.mockup-row.reverse .info-col { order: 1; }
+
+.phone-col { display: flex; justify-content: center; }
+.info-col { padding-top: 8px; }
+
+.type-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--bg-2); font-size: 11px; font-weight: 700; color: var(--text-3);
+  padding: 4px 10px; border-radius: var(--radius-sm); letter-spacing: .04em;
+  margin-bottom: 12px;
+}
+.type-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--nv-green); }
+
+.info-col h3 { font-size: 20px; font-weight: 900; color: var(--text-1); margin-bottom: 8px; line-height: 1.35; }
+.info-col .brief { font-size: 14px; color: var(--text-3); line-height: 1.7; margin-bottom: 20px; }
+
+.tag-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
+.tag { font-size: 11px; font-weight: 600; color: var(--text-3); background: var(--bg-2); padding: 4px 10px; border-radius: var(--radius-sm); }
+.tag.green { color: var(--nv-green); background: var(--nv-green-bg); }
+.tag.blue { color: var(--nv-blue); background: #EEF5FF; }
+.tag.red { color: var(--nv-red); background: #FFF0F0; }
+
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+.detail-box {
+  background: var(--bg-1);
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+}
+.detail-box .label { font-size: 10px; font-weight: 700; color: var(--text-4); letter-spacing: .04em; text-transform: uppercase; margin-bottom: 4px; }
+.detail-box .val { font-size: 13px; font-weight: 600; color: var(--text-1); line-height: 1.45; }
+
+.feature-list { list-style: none; }
+.feature-list li {
+  display: flex; align-items: flex-start; gap: 8px;
+  font-size: 13px; color: var(--text-2); line-height: 1.6; padding: 5px 0;
+  border-bottom: 1px solid var(--border-2);
+}
+.feature-list li:last-child { border-bottom: none; }
+.feature-list li::before {
+  content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--nv-green);
+  flex-shrink: 0; margin-top: 7px;
+}
+
+.kpi-row { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 16px; }
+.kpi-box { flex: 1; min-width: 100px; background: var(--bg-1); border: 1px solid var(--border-1); border-radius: var(--radius-md); padding: 10px 12px; text-align: center; }
+.kpi-box .kv { font-size: 15px; font-weight: 700; color: var(--nv-green); }
+.kpi-box .kl { font-size: 10px; color: var(--text-4); margin-top: 2px; }
+
+/* ───────────────────── PHONE ───────────────────── */
+.phone {
+  width: 280px;
+  background: #1A1A1C;
+  border-radius: 36px;
+  border: 8px solid #1A1A1C;
+  box-shadow: 0 0 0 1px #2C2C2E, 0 24px 60px rgba(0,0,0,.35), 0 6px 16px rgba(0,0,0,.2);
+  overflow: hidden;
+  position: relative;
+}
+.phone-status {
+  background: #000; padding: 8px 20px 6px; display: flex; justify-content: space-between; align-items: center;
+  font-size: 10px; color: #fff; font-weight: 600; letter-spacing: .01em;
+}
+.phone-island { width: 90px; height: 22px; background: #000; border-radius: 12px; position: absolute; top: 8px; left: 50%; transform: translateX(-50%); }
+.phone-screen { overflow: hidden; max-height: 560px; overflow-y: auto; scrollbar-width: none; background: var(--bg-1); }
+.phone-screen::-webkit-scrollbar { display: none; }
+
+/* ───────────────────── NAVER SEARCH BAR ───────────────────── */
+.nv-header {
+  background: var(--nv-green);
+  padding: 8px 12px 10px;
+  display: flex; align-items: center; gap: 8px;
+  position: sticky; top: 0; z-index: 10;
+}
+.nv-header .nv-logo-w { display: flex; align-items: center; }
+.nv-search-box {
+  flex: 1; background: #fff; border-radius: 4px; height: 30px;
+  display: flex; align-items: center; padding: 0 10px; gap: 6px;
+}
+.nv-search-box .q { font-size: 12px; color: var(--text-2); flex: 1; font-weight: 400; }
+.nv-search-box .mic { font-size: 12px; color: var(--text-3); }
+.nv-header .more { color: rgba(255,255,255,.85); font-size: 18px; }
+
+/* ───────────────────── TEAM CHIPS ───────────────────── */
+.team-scroll {
+  background: #fff; padding: 8px 10px 9px;
+  display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; white-space: nowrap;
+  border-bottom: 1px solid var(--border-2);
+}
+.team-scroll::-webkit-scrollbar { display: none; }
+.tc {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 4px 10px; border-radius: 14px; font-size: 11px; font-weight: 600; font-family: var(--font-kr);
+  border: 1.5px solid var(--border-1); color: var(--text-3); cursor: pointer; white-space: nowrap;
+  background: #fff;
+}
+.tc.on { background: var(--nv-green); border-color: var(--nv-green); color: #fff; }
+
+/* ───────────────────── CARDS ───────────────────── */
+.card { background: #fff; border-bottom: 1px solid var(--border-2); }
+.card-head {
+  padding: 10px 12px 6px; display: flex; align-items: center; justify-content: space-between;
+}
+.card-head .title { font-size: 11px; font-weight: 700; color: var(--text-1); }
+.card-head .more-link { font-size: 10px; color: var(--text-4); }
+
+/* match card */
+.match-wrap { padding: 8px 12px 12px; }
+.match-row { display: flex; align-items: center; justify-content: space-between; }
+.mt { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 80px; }
+.flag { font-size: 18px; }
+.mt-name { font-size: 10px; font-weight: 700; color: var(--text-1); text-align: center; word-break: keep-all; }
+.sc { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.sc-num { font-size: 26px; font-weight: 900; color: var(--text-1); letter-spacing: 4px; line-height: 1; font-family: 'Noto Serif KR', var(--font-kr); }
+.sc-info { font-size: 9px; color: var(--text-4); text-align: center; }
+.sc-badge {
+  display: inline-block; font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 2px; margin-top: 2px;
+}
+.sc-badge.w { background: #E8F9EF; color: #1A7A40; }
+.sc-badge.l { background: #FFECEC; color: #B91C1C; }
+.sc-badge.d { background: var(--bg-2); color: var(--text-4); }
+.live-pill {
+  display: inline-flex; align-items: center; gap: 3px;
+  background: var(--nv-red); color: #fff; font-size: 9px; font-weight: 800;
+  padding: 2px 6px; border-radius: 3px; letter-spacing: .03em;
+}
+.live-dot { width: 5px; height: 5px; border-radius: 50%; background: #fff; animation: blink 1s infinite; }
+@keyframes blink { 0%,100%{opacity:1}50%{opacity:.3} }
+
+/* tabs */
+.tabs { background: #fff; display: flex; border-bottom: 1px solid var(--border-1); }
+.tb {
+  flex: 1; padding: 8px 4px; font-size: 11px; font-weight: 600; color: var(--text-4);
+  text-align: center; cursor: pointer; border-bottom: 2px solid transparent; background: #fff;
+}
+.tb.on { color: var(--nv-green); border-bottom-color: var(--nv-green); }
+.tc-pane { display: none; }
+.tc-pane.on { display: block; }
+
+/* player row */
+.player { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-bottom: 1px solid var(--border-2); }
+.p-rank { width: 18px; text-align: center; font-size: 11px; color: var(--text-4); font-weight: 600; }
+.p-avatar {
+  width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; color: #fff; flex-shrink: 0; background: #1C3A7A;
+}
+.p-info { flex: 1; }
+.p-name { font-size: 12px; font-weight: 700; color: var(--text-1); }
+.p-sub { font-size: 10px; color: var(--text-4); }
+.p-stat { font-size: 12px; font-weight: 700; color: var(--text-1); }
+.p-rating { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; color: #fff; }
+.rh { background: #1A7A40; } .rm { background: #B07A00; } .rl { background: #B91C1C; }
+
+/* schedule row */
+.sched { padding: 8px 12px; border-bottom: 1px solid var(--border-2); }
+.sched-date { font-size: 10px; color: var(--text-4); font-weight: 600; margin-bottom: 4px; }
+.sched-match { display: flex; align-items: center; justify-content: space-between; }
+.sched-team { font-size: 11px; font-weight: 700; color: var(--text-1); }
+.sched-vs { font-size: 10px; font-weight: 600; color: var(--text-3); }
+.sched-badge { font-size: 9px; font-weight: 700; color: var(--text-4); background: var(--bg-2); padding: 2px 6px; border-radius: 3px; }
+
+/* news card */
+.news-item { display: flex; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border-2); align-items: flex-start; }
+.news-thumb {
+  width: 56px; height: 40px; border-radius: var(--radius-sm); flex-shrink: 0; overflow: hidden;
+  background: var(--bg-2); display: flex; align-items: center; justify-content: center; font-size: 20px;
+}
+.news-info { flex: 1; }
+.news-title { font-size: 11px; font-weight: 700; color: var(--text-1); line-height: 1.4; margin-bottom: 3px; word-break: keep-all; }
+.news-meta { font-size: 10px; color: var(--text-4); }
+
+/* section bg strip */
+.section-strip { background: #fff; padding: 6px 12px; border-bottom: 4px solid var(--bg-1); }
+.strip-title { font-size: 12px; font-weight: 900; color: var(--text-1); }
+
+/* TYPE B LIVE */
+.live-header {
+  background: #0D1117;
+  padding: 12px;
+  color: #fff;
+}
+.lh-teams { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
+.lh-team { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.lh-name { font-size: 11px; font-weight: 700; color: rgba(255,255,255,.75); }
+.lh-flag { font-size: 22px; }
+.lh-score { font-size: 32px; font-weight: 900; color: #fff; letter-spacing: 6px; text-align: center; line-height: 1; }
+.lh-meta { font-size: 10px; color: rgba(255,255,255,.45); text-align: center; margin-top: 4px; }
+.lh-time { font-size: 18px; font-weight: 800; color: var(--nv-green); text-align: center; }
+.momentum-bar { background: #0D1117; padding: 8px 12px; }
+.mb-label { font-size: 9px; color: rgba(255,255,255,.4); display: flex; justify-content: space-between; margin-bottom: 3px; }
+.mb-track { height: 4px; background: rgba(255,255,255,.1); border-radius: 2px; overflow: hidden; }
+.mb-fill { height: 100%; background: var(--nv-green); border-radius: 2px; }
+.mb-fill.r { background: var(--nv-red); float: right; }
+.event-feed { background: #0D1117; }
+.event { display: flex; align-items: flex-start; gap: 8px; padding: 7px 12px; border-top: 1px solid rgba(255,255,255,.06); }
+.ev-min { font-size: 10px; font-weight: 700; color: var(--nv-green); width: 28px; flex-shrink: 0; padding-top: 1px; }
+.ev-icon { font-size: 13px; flex-shrink: 0; }
+.ev-txt { font-size: 11px; color: rgba(255,255,255,.7); line-height: 1.45; }
+.ev-txt strong { color: #fff; font-weight: 700; }
+
+/* TYPE C DATA */
+.data-header { background: #1C3A7A; padding: 10px 12px; }
+.dh-label { font-size: 10px; font-weight: 700; color: rgba(255,255,255,.6); margin-bottom: 2px; }
+.dh-name { font-size: 15px; font-weight: 900; color: #fff; }
+.dh-stats { display: flex; gap: 12px; margin-top: 8px; }
+.dh-stat { display: flex; flex-direction: column; align-items: center; }
+.dh-val { font-size: 18px; font-weight: 900; color: #fff; line-height: 1; }
+.dh-lab { font-size: 9px; color: rgba(255,255,255,.5); margin-top: 1px; }
+.formation-wrap { background: #1A3A1A; padding: 10px; position: relative; }
+.field-lines { width: 100%; height: 110px; border: 1px solid rgba(255,255,255,.25); border-radius: 3px; position: relative; }
+.field-center { width: 100%; height: 1px; background: rgba(255,255,255,.2); position: absolute; top: 50%; }
+.field-circle { width: 40px; height: 40px; border: 1px solid rgba(255,255,255,.2); border-radius: 50%; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); }
+.p-dot {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--nv-green); border: 2px solid #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 7px; font-weight: 800; color: #fff; position: absolute;
+  transform: translate(-50%,-50%); cursor: pointer;
+}
+.opp-dot { background: var(--nv-red); }
+.stat-compare { background: #fff; padding: 8px 12px; }
+.sc-head { font-size: 10px; font-weight: 700; color: var(--text-3); margin-bottom: 6px; }
+.sc-row { margin-bottom: 6px; }
+.sc-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-1); font-weight: 700; margin-bottom: 2px; }
+.sc-stat-name { font-size: 10px; color: var(--text-4); text-align: center; }
+.sc-bars { display: flex; gap: 2px; height: 5px; }
+.bar-l { height: 100%; background: var(--nv-green); border-radius: 2px 0 0 2px; }
+.bar-r { height: 100%; background: var(--nv-red); border-radius: 0 2px 2px 0; flex: 1; }
+
+/* TYPE D AI */
+.ai-card { background: #fff; padding: 10px 12px; border-bottom: 1px solid var(--border-2); }
+.ai-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.ai-chip { display: inline-flex; align-items: center; gap: 3px; background: #EEF5FF; color: var(--nv-blue); font-size: 9px; font-weight: 800; padding: 2px 7px; border-radius: 3px; letter-spacing: .03em; }
+.ai-title { font-size: 12px; font-weight: 700; color: var(--text-1); line-height: 1.5; word-break: keep-all; }
+.ai-body { font-size: 11px; color: var(--text-2); line-height: 1.6; word-break: keep-all; }
+.ai-kw { color: var(--nv-blue); font-weight: 600; }
+.ai-highlight { display: flex; gap: 8px; margin-top: 8px; }
+.ai-hl-item { flex: 1; background: var(--bg-1); border-radius: var(--radius-sm); padding: 6px 8px; text-align: center; }
+.ai-hl-val { font-size: 13px; font-weight: 700; color: var(--text-1); }
+.ai-hl-lab { font-size: 9px; color: var(--text-4); margin-top: 1px; }
+
+.ask-box { background: #fff; padding: 10px 12px; border-bottom: 1px solid var(--border-2); }
+.ask-title { font-size: 11px; font-weight: 700; color: var(--text-3); margin-bottom: 6px; }
+.ask-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.ask-chip {
+  font-size: 11px; color: var(--text-2); background: var(--bg-2); border: 1px solid var(--border-1);
+  padding: 4px 10px; border-radius: var(--radius-xl); font-family: var(--font-kr); font-weight: 500;
+}
+
+/* TYPE E AI PROACTIVE */
+.e-state {
+  background: #fff; padding: 8px 12px; border-bottom: 1px solid var(--border-2);
+  display: flex; align-items: flex-start; gap: 8px;
+}
+.e-state-icon { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+.e-state-info .label { font-size: 10px; font-weight: 700; color: var(--nv-blue); margin-bottom: 2px; }
+.e-state-info .txt { font-size: 11px; color: var(--text-2); line-height: 1.5; word-break: keep-all; }
+.e-alert {
+  background: #FFF8E6; border-left: 3px solid var(--nv-yellow); padding: 8px 12px; margin-bottom: 0;
+  border-bottom: 1px solid var(--border-2);
+}
+.e-alert .al-title { font-size: 11px; font-weight: 700; color: #7A5200; margin-bottom: 2px; }
+.e-alert .al-txt { font-size: 10px; color: #915F00; line-height: 1.5; word-break: keep-all; }
+.e-cta-row { background: #fff; padding: 8px 12px; display: flex; gap: 6px; border-bottom: 1px solid var(--border-2); }
+.e-cta {
+  flex: 1; background: var(--nv-green); color: #fff; font-size: 11px; font-weight: 700;
+  padding: 7px 4px; border-radius: var(--radius-sm); text-align: center; font-family: var(--font-kr);
+}
+.e-cta.outline { background: #fff; color: var(--nv-green); border: 1.5px solid var(--nv-green); }
+.e-context { background: var(--bg-1); padding: 8px 12px; border-bottom: 1px solid var(--border-2); }
+.e-ctx-title { font-size: 10px; font-weight: 700; color: var(--text-4); letter-spacing: .04em; text-transform: uppercase; margin-bottom: 6px; }
+.e-ctx-items { display: flex; flex-direction: column; gap: 4px; }
+.e-ctx-item { display: flex; align-items: center; gap: 6px; }
+.e-ctx-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--nv-green); flex-shrink: 0; }
+.e-ctx-txt { font-size: 11px; color: var(--text-2); }
+
+/* ───────────────────── COMMON DESIGN SECTION ───────────────────── */
+.common-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.common-box { background: #fff; border: 1px solid var(--border-1); border-radius: var(--radius-lg); padding: 20px; }
+.common-box h4 { font-size: 13px; font-weight: 700; color: var(--text-1); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+.common-box h4::before { content: ''; width: 4px; height: 14px; background: var(--nv-green); border-radius: 2px; }
+.color-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.swatch { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.sw-box { width: 36px; height: 36px; border-radius: var(--radius-sm); border: 1px solid var(--border-1); }
+.sw-label { font-size: 9px; color: var(--text-4); text-align: center; }
+.type-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.font-sample { font-size: 13px; font-weight: 400; color: var(--text-1); }
+.font-sample b { font-weight: 700; }
+.font-sample small { font-size: 11px; color: var(--text-4); }
+
+.nav-spec { background: var(--nv-green); border-radius: var(--radius-sm); padding: 6px 8px; display: flex; gap: 4px; overflow-x: auto; }
+.nav-spec .nc { font-size: 11px; font-weight: 600; color: rgba(255,255,255,.7); padding: 3px 8px; border-radius: 12px; white-space: nowrap; }
+.nav-spec .nc.on { background: #fff; color: var(--nv-green); font-weight: 700; }
+
+.icon-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.icon-demo { background: var(--bg-1); border-radius: var(--radius-sm); padding: 10px; text-align: center; flex: 1; min-width: 60px; }
+.icon-demo .ico { font-size: 18px; }
+.icon-demo .ico-label { font-size: 9px; color: var(--text-4); margin-top: 3px; }
+
+.btn-row { display: flex; flex-direction: column; gap: 8px; }
+.btn-demo { border-radius: var(--radius-sm); padding: 9px 16px; font-size: 13px; font-weight: 700; text-align: center; font-family: var(--font-kr); }
+.btn-primary { background: var(--nv-green); color: #fff; }
+.btn-secondary { background: #fff; color: var(--text-1); border: 1.5px solid var(--border-1); }
+.btn-ghost { background: transparent; color: var(--nv-green); border: 1.5px solid var(--nv-green); }
+
+/* ───────────────────── MATRIX TABLE ───────────────────── */
+.matrix-wrap { overflow-x: auto; }
+.matrix-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.matrix-table th {
+  background: var(--bg-2); font-weight: 700; font-size: 11px; color: var(--text-3);
+  padding: 10px 12px; text-align: left; border-bottom: 2px solid var(--border-1);
+  white-space: nowrap;
+}
+.matrix-table td { padding: 10px 12px; border-bottom: 1px solid var(--border-2); color: var(--text-2); vertical-align: middle; }
+.matrix-table tr:hover td { background: var(--bg-hover); }
+.cell-y { color: var(--nv-green); font-weight: 700; }
+.cell-p { color: var(--nv-yellow); font-weight: 700; }
+.cell-n { color: var(--text-5); }
+.pri { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 3px; }
+.p0 { background: #FFECEC; color: var(--nv-red); }
+.p1 { background: #FFF8E6; color: #7A5200; }
+.p2 { background: #EEF5FF; color: var(--nv-blue); }
+.p3 { background: var(--bg-2); color: var(--text-4); }
+
+/* ───────────────────── FOOTER ───────────────────── */
+.foot {
+  background: #fff; border-top: 1px solid var(--border-1);
+  padding: 40px 24px; text-align: center;
+}
+.foot .ft-title { font-size: 12px; font-weight: 700; color: var(--text-1); margin-bottom: 4px; }
+.foot .ft-sub { font-size: 11px; color: var(--text-4); }
+
+/* ───────────────────── MULTI-PHONE ROW ───────────────────── */
+.phones-row { display: flex; gap: 24px; overflow-x: auto; padding: 4px 0; }
+.phones-row .phone { flex-shrink: 0; }
+
+/* SECTION ALT */
+.section.alt { background: var(--bg-1); }
+.section.white { background: #fff; }
+
+/* ───────────────────── RESPONSIVE ───────────────────── */
+@media (max-width: 900px) {
+  .mockup-row, .mockup-row.reverse { grid-template-columns: 1fr; }
+  .mockup-row.reverse .phone-col { order: 1; }
+  .mockup-row.reverse .info-col { order: 2; }
+  .detail-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .page-nav { padding: 0 12px; }
+  .nav-links a { display: none; }
+  .hero { padding: 60px 16px 48px; }
+  .section { padding: 48px 16px; }
+}
+
+.mockups-wrap { padding-top: 50px; background: #EEEEF2; min-height: 100vh; }
+
+/* SCROLL TOP */
+.g-scroll-top {
+  position: fixed; bottom: 24px; right: 24px; z-index: 500;
+  background: #03C75A; color: #fff; border: none; border-radius: 50%;
+  width: 44px; height: 44px; font-size: 20px; cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  display: flex; align-items: center; justify-content: center; transition: background .15s;
+}
+.g-scroll-top:hover { background: #03AA4E; }
+@media (max-width:600px) {
+  .utb-title { display: none; }
+  .utb-tab { padding: 5px 10px; font-size: 11px; }
+  .utb-dl { padding: 6px 12px; font-size: 11px; }
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="unified-topbar">
+  <span class="utb-logo">NAVER</span>
+  <div class="utb-divider"></div>
+  <span class="utb-title">축구 대표팀 검색 개선 프로젝트</span>
+  <div class="utb-tabs">
+    <button class="utb-tab active" id="tab-report" onclick="switchPage('report')">📄 종합 보고서</button>
+    <button class="utb-tab" id="tab-mockups" onclick="switchPage('mockups')">🎨 UI 시안</button>
+  </div>
+  <div class="utb-actions">
+    <button class="utb-dl" onclick="doDownload()">⬇ HTML 다운로드</button>
+  </div>
+</div>
+
+<!-- REPORT PAGE -->
+<div class="page-wrap active" id="page-report">
+  <div class="layout">
+    <div class="sidebar">
+      <div class="sidebar-logo">
+        <div class="badge">NAVER Research</div>
+        <h2>축구 대표팀<br>검색 개선 보고서</h2>
+      </div>
+      <nav>
+    <div class="section-header">보고서 목차</div>
+    <a href="#executive-summary">1. Executive Summary</a>
+    <a href="#scope">2. 분석 스코프 및 방법론</a>
+    <a href="#naver-analysis">3. 자사 서비스 현황</a>
+    <a href="#competitor">4. 경쟁사 분석</a>
+    <a href="#trends">5. 이용자 트렌드</a>
+    <a href="#gap">6. Gap Analysis</a>
+    <a href="#direction">7. 개선 방향성</a>
+    <div class="section-header">시안 방향</div>
+    <a href="#design">8. 시안 제작 방향 (A~E)</a>
+    <a href="#roadmap">9. 구현 로드맵</a>
+    <a href="#conclusion">10. 결론 및 다음 단계</a>
+  </nav>
+    </div>
+    <div class="main">
+      <div class="download-bar">
+        <div class="meta">
+          <strong>네이버 축구 국가대표팀 검색 서비스 개선 종합 보고서</strong><br>
+          작성 기준일: 2026-04-01 &nbsp;|&nbsp; 분석 대상: 5개 대표팀 &nbsp;|&nbsp; 경쟁사: 7개 서비스
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="download-btn" onclick="switchPage('mockups')">🎨 UI 시안 보기</button>
+          <button class="download-btn" onclick="doDownload()" style="background:#1878FF;">⬇ 다운로드</button>
+        </div>
+      </div>
+      <div class="report">
+    <div class="report-header">
+      <div class="label">INTERNAL RESEARCH REPORT</div>
+      <h1>네이버 축구 국가대표팀 검색 서비스<br>개선 종합 보고서</h1>
+      <div class="subtitle">
+        <span>분석 대상: A남 / A여 / U-23 / U-20남 / U-20여</span>
+        <span>경쟁사 7개 서비스 비교 분석</span>
+        <span>시안 유형 A~E 제안</span>
+        <span>작성 기준일: 2026-04-01</span>
+      </div>
+    </div>
+
+    <div class="report-content" id="report-content">
+<h1 id="_1">네이버 축구 국가대표팀 검색 서비스 개선 종합 보고서</h1>
+<hr />
+<h2 id="1-executive-summary">1. Executive Summary</h2>
+<p>네이버 축구 국가대표팀 검색 서비스는 뉴스/블로그/카페 통합 노출과 오픈톡 커뮤니티라는 고유 강점을 보유하고 있으나, <strong>데이터 깊이, 실시간 분석, 개인화</strong> 세 영역에서 글로벌 경쟁 서비스(Sofascore, FotMob 등) 대비 심각한 격차를 보이고 있다. 51개 핵심 기능 중 제공 수준이 충분한 기능은 15개(30%)에 불과하며, 5개 대표팀(A남/A여/U-23/U-20남/U-20여) 간 전환 내비게이션이 완전히 부재하고, 선수 상세 통계/히트맵/AI 분석 등 코어 이용자 핵심 수요가 전혀 충족되지 않고 있다.</p>
+<p><strong>핵심 발견 3가지:</strong><br />
+- <strong>데이터 격차</strong>: 선수 평점, xG, 히트맵 등 고급 통계 전무 -- 코어+하이퍼 팬(50%)이 Sofascore/FotMob으로 이탈 중 (경쟁사 기능 매트릭스 비교 결과)<br />
+- <strong>구조적 단절</strong>: 5개 대표팀 간 전환 내비게이션 부재 -- 이용자가 팀별로 별도 검색을 수행해야 하며, 특히 U-20/여자 대표팀 정보는 거의 도달 불가 (네이버 통합검색 직접 관찰)<br />
+- <strong>AI 블루오션</strong>: 어떤 경쟁사도 완성도 높은 AI 스포츠 분석을 제공하지 못하고 있어, HyperClova X 기반 AI 경기 요약/능동 대응 서비스는 차별화 기회 (시장 분석 종합)</p>
+<p><strong>권고</strong>: 2026 월드컵 전까지 3단계 로드맵(P0: 팀 전환 내비게이션+원카드 UX 즉시 개선, P1: 데이터 파트너십 기반 통계 강화+AI 요약, P2~P3: 데이터 탐색 도구+AI 능동 대응 고도화)을 실행하여, 한국어 축구 데이터 서비스의 1위 포지션을 확보해야 한다.</p>
+<hr />
+<h2 id="2">2. 분석 스코프 및 방법론</h2>
+<h3 id="21">2.1 분석 범위</h3>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>범위</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>자사 서비스</strong></td>
+<td>네이버 통합검색 스포츠 카드, 네이버 스포츠(PC/모바일), 네이버 앱</td>
+</tr>
+<tr>
+<td><strong>분석 대상 팀</strong></td>
+<td>대한민국 남자 A대표팀, 여자 A대표팀, U-23 남자, U-20 남자, U-20 여자</td>
+</tr>
+<tr>
+<td><strong>경쟁사</strong></td>
+<td>구글 통합검색, 다음/카카오 스포츠, Sofascore, Transfermarkt, ESPN, FIFA 공식, SBS/MBC Sports</td>
+</tr>
+<tr>
+<td><strong>이용자</strong></td>
+<td>라이트 팬, 코어 팬, 하이퍼 팬, 데이터 구독자 (4개 세그먼트)</td>
+</tr>
+<tr>
+<td><strong>시간적 범위</strong></td>
+<td>현재 서비스 상태 기준, 2026 월드컵까지의 개선 방향</td>
+</tr>
+</tbody>
+</table>
+<h3 id="22">2.2 방법론</h3>
+<ol>
+<li><strong>자사 서비스 분석</strong>: 네이버 통합검색/스포츠 직접 관찰, 나무위키 네이버 스포츠 문서, 앱 사용자 리뷰 분석</li>
+<li><strong>경쟁사 분석</strong>: 7개 경쟁 서비스 직접 관찰, 공식 문서/FAQ 분석, 기능 매트릭스 비교</li>
+<li><strong>이용자 트렌드 분석</strong>: 네이버 데이터랩 공개 트렌드, 커뮤니티(에펨코리아/더쿠/네이버 카페) 반응 관찰, 오픈서베이/메조미디어 리포트 참조</li>
+<li><strong>Gap Analysis</strong>: 자사-경쟁사-이용자 니즈 삼각 교차 분석 프레임워크 적용</li>
+</ol>
+<h3 id="23">2.3 출처 원칙</h3>
+<ul>
+<li>직접 관찰/확인 가능한 사실은 출처를 명시</li>
+<li>정량 수치 중 직접 검증이 불가한 항목은 <strong>(추정)</strong> 표기</li>
+<li>커뮤니티 반응은 플랫폼명과 관찰 시점을 기재</li>
+</ul>
+<hr />
+<h2 id="3">3. 자사(네이버) 서비스 현황 분석</h2>
+<h3 id="31-ux">3.1 UX 구조 및 정보 계층</h3>
+<p>네이버 통합검색에서 "대한민국 축구 대표팀", "한국 축구 일정" 등을 검색하면 다음 순서로 결과가 노출된다 (네이버 통합검색 직접 관찰):</p>
+<ol>
+<li><strong>스포츠 정보 카드</strong> (최상단): 경기 일정/결과 카드. 최근 경기 결과와 예정된 일정을 탭으로 전환 가능</li>
+<li><strong>뉴스 블록</strong>: 관련 뉴스 기사 3~5개 (네이버 뉴스 연계)</li>
+<li><strong>웹문서/블로그 블록</strong>: 관련 블로그 포스트 및 웹문서</li>
+<li><strong>카페 블록</strong>: 네이버 카페 관련 글</li>
+<li><strong>동영상 블록</strong>: 관련 하이라이트/영상</li>
+</ol>
+<p><strong>정보 계층 구조:</strong></p>
+<table>
+<thead>
+<tr>
+<th>계층</th>
+<th>제공 정보</th>
+<th>깊이 수준</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1차 (즉시 노출)</td>
+<td>최근 경기 결과, 다음 경기 일정, 스코어</td>
+<td>보통</td>
+</tr>
+<tr>
+<td>2차 (1클릭)</td>
+<td>경기 상세 (라인업, 주요 이벤트), 문자중계</td>
+<td>보통</td>
+</tr>
+<tr>
+<td>3차 (네이버 스포츠 진입)</td>
+<td>팀 일정 전체, 선수 명단, 순위표</td>
+<td>얕음</td>
+</tr>
+<tr>
+<td>4차 (외부 링크)</td>
+<td>선수 상세 통계, 히트맵, 전술 분석</td>
+<td><strong>없음</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>모바일 vs PC 경험:</strong><br />
+- <strong>모바일</strong>: 네이버 앱 내 MY팀 설정, 경기 알림 푸시, 오픈톡 참여 가능. 카드 형태의 세로 스크롤 UX<br />
+- <strong>PC</strong>: 네이버 스포츠 웹에서 좌측 네비게이션 + 중앙 콘텐츠 레이아웃. 문자중계 페이지에서 실시간 업데이트<br />
+- <strong>격차</strong>: 모바일이 알림/커뮤니티 측면에서 더 풍부하나, PC는 정보 밀도 면에서 유리하되 인터랙티브 요소 부족</p>
+<p><strong>팀 전환 내비게이션 현황: 매우 부족</strong><br />
+- 통합검색에서 남자 A대표팀 정보가 기본 노출<br />
+- 여자 A대표팀, U-23, U-20 남녀 대표팀으로의 직접 전환 내비게이션이 <strong>완전 부재</strong><br />
+- 다른 대표팀 정보를 보려면 별도 검색 필요<br />
+- KFA 공식 사이트에는 팀 간 내비게이션이 존재하지만, 네이버 검색은 이를 반영하지 못함<br />
+(출처: 네이버 통합검색 직접 관찰, KFA 공식 사이트 구조 확인)</p>
+<h3 id="32">3.2 기능 인벤토리 요약</h3>
+<p><strong>깊이 수준 범례:</strong> ✗ 없음 | △ 얕음 | ○ 보통 | ◎ 깊음</p>
+<h4 id="_2">주요 기능별 제공 현황</h4>
+<table>
+<thead>
+<tr>
+<th>영역</th>
+<th>대표 기능</th>
+<th>A대표(남)</th>
+<th>A대표(여)</th>
+<th>U-23</th>
+<th>U-20(남)</th>
+<th>U-20(여)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>경기 일정</td>
+<td>일정/결과</td>
+<td>○</td>
+<td>△</td>
+<td>△</td>
+<td>△</td>
+<td>✗</td>
+</tr>
+<tr>
+<td>경기 정보</td>
+<td>문자중계</td>
+<td>○</td>
+<td>△</td>
+<td>✗</td>
+<td>△</td>
+<td>✗</td>
+</tr>
+<tr>
+<td>경기 정보</td>
+<td>라이브 이벤트 타임라인</td>
+<td>△</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+</tr>
+<tr>
+<td>선수 정보</td>
+<td>선수 프로필</td>
+<td>○</td>
+<td>○</td>
+<td>△</td>
+<td>△</td>
+<td>✗</td>
+</tr>
+<tr>
+<td>선수 정보</td>
+<td>선수 평점/히트맵/패스맵</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+</tr>
+<tr>
+<td>팀 정보</td>
+<td>FIFA 랭킹</td>
+<td>○</td>
+<td>△</td>
+<td>-</td>
+<td>△</td>
+<td>✗</td>
+</tr>
+<tr>
+<td>실시간</td>
+<td>xG/어택 모멘텀/라이브 히트맵</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+</tr>
+<tr>
+<td>커뮤니티</td>
+<td>오픈톡/응원톡</td>
+<td>◎</td>
+<td>△</td>
+<td>✗</td>
+<td>△</td>
+<td>✗</td>
+</tr>
+<tr>
+<td>개인화</td>
+<td>MY팀 설정/알림</td>
+<td>○</td>
+<td>○</td>
+<td>△</td>
+<td>△</td>
+<td>✗</td>
+</tr>
+<tr>
+<td>AI/자동화</td>
+<td>AI 요약/분석/예측</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+</tr>
+<tr>
+<td>내비게이션</td>
+<td>5개 대표팀 간 전환</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+</tr>
+</tbody>
+</table>
+<h4 id="_3">기능 성숙도 스코어</h4>
+<table>
+<thead>
+<tr>
+<th>영역</th>
+<th>기능 수</th>
+<th>제공(○ 이상)</th>
+<th>부분(△)</th>
+<th>미제공(✗)</th>
+<th>성숙도</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>경기 정보</td>
+<td>7</td>
+<td>2</td>
+<td>2</td>
+<td>3</td>
+<td>29%</td>
+</tr>
+<tr>
+<td>선수 정보</td>
+<td>10</td>
+<td>2</td>
+<td>2</td>
+<td>6</td>
+<td>20%</td>
+</tr>
+<tr>
+<td>팀 정보</td>
+<td>6</td>
+<td>2</td>
+<td>1</td>
+<td>3</td>
+<td>33%</td>
+</tr>
+<tr>
+<td>실시간/라이브</td>
+<td>6</td>
+<td>1</td>
+<td>1</td>
+<td>4</td>
+<td>17%</td>
+</tr>
+<tr>
+<td>커뮤니티/소통</td>
+<td>4</td>
+<td>3</td>
+<td>0</td>
+<td>1</td>
+<td><strong>75%</strong></td>
+</tr>
+<tr>
+<td>개인화</td>
+<td>5</td>
+<td>2</td>
+<td>0</td>
+<td>3</td>
+<td>40%</td>
+</tr>
+<tr>
+<td>AI/자동화</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td>5</td>
+<td><strong>0%</strong></td>
+</tr>
+<tr>
+<td>내비게이션</td>
+<td>3</td>
+<td>0</td>
+<td>1</td>
+<td>2</td>
+<td><strong>0%</strong></td>
+</tr>
+<tr>
+<td>미디어/콘텐츠</td>
+<td>5</td>
+<td>3</td>
+<td>0</td>
+<td>2</td>
+<td><strong>60%</strong></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>전체 성숙도: 약 30%</strong> (51개 기능 중 15개 제공, 7개 부분 제공, 29개 미제공)<br />
+(출처: 네이버 스포츠 서비스 관찰, 나무위키 네이버 스포츠 문서, 경쟁 서비스 비교 분석)</p>
+</blockquote>
+<h3 id="33">3.3 강점 및 개선 필요 영역</h3>
+<p><strong>강점:</strong></p>
+<ol>
+<li><strong>네이버 생태계 연계</strong>: 뉴스/블로그/카페/동영상이 통합검색에서 한 번에 노출 -- 정보 접근성 측면의 강력한 강점 (네이버 통합검색 구조적 특성)</li>
+<li><strong>오픈톡/응원톡</strong>: 별도 앱 없이 웹에서 바로 팬 소통 가능. 야구에서 큰 성공을 거둔 모델 (나무위키 네이버 스포츠 문서)</li>
+<li><strong>알림 시스템</strong>: MY팀 설정 후 경기 예고/결과 푸시 알림 (네이버 앱)</li>
+<li><strong>문자중계</strong>: 중계권 없이도 경기 진행 상황 텍스트 제공</li>
+<li><strong>중계권 확보</strong>: 2025~2030 월드컵(U-20, 여자 포함) 뉴미디어 중계권 보유 (파이낸셜뉴스 보도)</li>
+</ol>
+<p><strong>개선 필요 영역:</strong></p>
+<ol>
+<li><strong>선수 통계/시각화 완전 부재</strong> -- 히트맵, 패스맵, 선수 평점, xG 등 고급 통계 전무. Sofascore/FotMob로 이탈의 주원인</li>
+<li><strong>팀 전환 내비게이션 부재</strong> -- 5개 대표팀 간 이동 불가. 각각 별도 검색 필요</li>
+<li><strong>연령별 대표팀 정보 부족</strong> -- U-20 여자 팀 정보 거의 전무, U-23/U-20 남자도 매우 제한적</li>
+<li><strong>AI 기반 기능 완전 부재</strong> -- AI 경기 요약, 전술 분석, 개인화 추천 등 일체 미제공</li>
+<li><strong>실시간 고급 지표 부재</strong> -- xG, 실시간 히트맵, 어택 모멘텀 등 라이브 데이터 미제공</li>
+<li><strong>개인화 부족</strong> -- 관심 선수 추적, 맞춤형 통계 비교 등 기능 미비</li>
+</ol>
+<p><strong>시사점:</strong><br />
+- 네이버의 현재 축구 검색 서비스는 <strong>"결과 확인 + 뉴스 소비"</strong>에 최적화되어 있으나, <strong>"데이터 탐색 + 실시간 분석"</strong> 영역은 완전한 공백 상태<br />
+- 커뮤니티/미디어 연계라는 강점을 기반으로, 데이터 깊이를 보완하면 경쟁 우위를 확보할 수 있는 구조</p>
+<hr />
+<h2 id="4">4. 경쟁사 분석</h2>
+<h3 id="41">4.1 주요 경쟁사별 서비스 특징</h3>
+<h4 id="_4">구글 통합검색</h4>
+<ul>
+<li><strong>핵심 특징</strong>: Knowledge Graph 기반 스포츠 카드가 최상단 노출. 팀 검색 시 다음 경기, 최근 결과, 선수 로스터, 순위표가 <strong>탭 형태로 한 카드 내 완결</strong> (Google 검색 직접 관찰)</li>
+<li><strong>UX 패턴</strong>: 원카드 완결형 -- 검색 결과 페이지를 벗어나지 않고 핵심 정보 모두 확인 가능</li>
+<li><strong>차별점</strong>: 방대한 데이터 인프라 기반의 빠르고 정확한 업데이트, 대회별 필터링 제공</li>
+<li><strong>한계</strong>: 커뮤니티 연계 없음, 실시간 선수 평점/히트맵 등 고급 통계 미제공</li>
+</ul>
+<h4 id="_5">다음/카카오 스포츠</h4>
+<ul>
+<li><strong>핵심 특징</strong>: 축구 국가대표 섹션 별도 운영(sports.daum.net). 카카오톡과의 공유/소통 연계 (다음 스포츠 직접 관찰)</li>
+<li><strong>차별점</strong>: 카카오톡 소셜 공유의 자연스러운 연계</li>
+<li><strong>한계</strong>: 고급 기능 부재, 네이버 대비 스포츠 콘텐츠 투자 규모 작음, 연령별 대표팀 정보 거의 없음</li>
+</ul>
+<h4 id="sofascore">Sofascore</h4>
+<ul>
+<li><strong>핵심 특징</strong>: 국가대표팀 전용 페이지에서 경기별 상세 통계, <strong>실시간 선수 평점(머신러닝 기반)</strong>, 히트맵, 패스맵, 어택 모멘텀 제공 (Sofascore FAQ)</li>
+<li><strong>차별점</strong>: 선수 평점 시스템(수백 개 데이터 포인트 실시간 분석), 600개+ 축구 리그 커버리지, U-20/U-23 포함 전 연령 대표팀 커버</li>
+<li><strong>모바일 앱</strong>: App Store 평점 4.8. 데이터형 팬의 필수 앱</li>
+<li><strong>한계</strong>: 한국어 지원 부족(앱은 한국어 지원, 웹은 제한적), 뉴스/커뮤니티 연계 없음</li>
+</ul>
+<h4 id="transfermarkt">Transfermarkt</h4>
+<ul>
+<li><strong>핵심 특징</strong>: <strong>선수 시장가치</strong>의 유일한 정량화 플랫폼. 이적 히스토리, 계약 정보, 커뮤니티 기반 시장가치 평가 (Transfermarkt 공식 사이트)</li>
+<li><strong>차별점</strong>: 국가대표팀 스쿼드 가치 비교, 이적료/에이전트 정보 등 이적 시장 전문 데이터</li>
+<li><strong>한계</strong>: UI가 구식, 실시간 경기 데이터 약함, 한국어 미지원</li>
+</ul>
+<h4 id="espn">ESPN</h4>
+<ul>
+<li><strong>핵심 특징</strong>: ESPN FC를 통한 글로벌 축구 커버리지. <strong>데이터 드리븐 스토리텔링</strong> -- 통계를 전문 에디터가 맥락과 스토리로 전환 (ESPN Front Row 블로그)</li>
+<li><strong>차별점</strong>: 멀티미디어 통합(영상, 팟캐스트, 인터랙티브 그래픽), 숏폼 콘텐츠 소셜 미디어 적극 배포, 팬 투표/퀴즈</li>
+<li><strong>한계</strong>: 아시아 축구 커버리지 약함, 한국어 미지원</li>
+</ul>
+<h4 id="fifa-fifacom">FIFA 공식 (fifa.com)</h4>
+<ul>
+<li><strong>핵심 특징</strong>: FIFA 랭킹의 유일한 공식 소스. 모든 FIFA 대회(U-17, U-20, 여자 포함) 커버 (inside.fifa.com)</li>
+<li><strong>차별점</strong>: 공식 데이터 권위, 다국어 지원(한국어 포함)</li>
+<li><strong>한계</strong>: UX 무겁고 느림, 비 FIFA 대회 정보 부재, 실시간 분석 부재</li>
+</ul>
+<h4 id="sbs-sports-mbc-sports">SBS Sports / MBC Sports</h4>
+<ul>
+<li><strong>핵심 특징</strong>: TV 중계 중심. 전문 해설진(배성재, 박지성 등)의 분석이 핵심 자산 (SBS Sports, 나무위키)</li>
+<li><strong>한계</strong>: 디지털 서비스 기능 매우 제한적, 데이터/통계 서비스 부재</li>
+</ul>
+<h3 id="42">4.2 기능 매트릭스 전체 비교표</h3>
+<table>
+<thead>
+<tr>
+<th>기능</th>
+<th>네이버</th>
+<th>구글</th>
+<th>다음/카카오</th>
+<th>Sofascore</th>
+<th>Transfermarkt</th>
+<th>ESPN</th>
+<th>FIFA 공식</th>
+<th>SBS/MBC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>실시간 스코어</strong></td>
+<td>△</td>
+<td>✓</td>
+<td>△</td>
+<td>✓</td>
+<td>✗</td>
+<td>✓</td>
+<td>△</td>
+<td>△</td>
+</tr>
+<tr>
+<td><strong>선수 상세 통계</strong></td>
+<td>✗</td>
+<td>△</td>
+<td>✗</td>
+<td><strong>✓</strong></td>
+<td>✓</td>
+<td>△</td>
+<td>△</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><strong>선수 평점</strong></td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td><strong>✓</strong></td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><strong>히트맵/패스맵</strong></td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td><strong>✓</strong></td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><strong>팀 전술 시각화</strong></td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>△</td>
+<td>✗</td>
+<td>△</td>
+<td>✗</td>
+<td>△</td>
+</tr>
+<tr>
+<td><strong>라이브 이벤트 타임라인</strong></td>
+<td>△</td>
+<td>✓</td>
+<td>△</td>
+<td>✓</td>
+<td>✗</td>
+<td>✓</td>
+<td>△</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><strong>어택 모멘텀</strong></td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td><strong>✓</strong></td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><strong>xG (기대골)</strong></td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td><strong>✓</strong></td>
+<td>✗</td>
+<td>△</td>
+<td>✗</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><strong>AI 요약/분석</strong></td>
+<td>✗</td>
+<td>△</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>△</td>
+<td>✗</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><strong>개인화/알림</strong></td>
+<td>△</td>
+<td>△</td>
+<td>△</td>
+<td>✓</td>
+<td>✗</td>
+<td>✓</td>
+<td>✗</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><strong>커뮤니티 연계</strong></td>
+<td><strong>✓</strong></td>
+<td>✗</td>
+<td>△</td>
+<td>✗</td>
+<td>✓</td>
+<td>△</td>
+<td>✗</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><strong>이적 시장 가치</strong></td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td><strong>✓</strong></td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><strong>팀 전환 내비게이션</strong></td>
+<td>✗</td>
+<td>△</td>
+<td>✗</td>
+<td>✓</td>
+<td>✓</td>
+<td>△</td>
+<td>✓</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><strong>U-20/U-23 지원</strong></td>
+<td>△</td>
+<td>△</td>
+<td>✗</td>
+<td><strong>✓</strong></td>
+<td>✓</td>
+<td>△</td>
+<td>✓</td>
+<td>△</td>
+</tr>
+<tr>
+<td><strong>뉴스/미디어 연계</strong></td>
+<td><strong>✓</strong></td>
+<td>✓</td>
+<td>✓</td>
+<td>✗</td>
+<td>△</td>
+<td>✓</td>
+<td>△</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><strong>동영상 하이라이트</strong></td>
+<td><strong>✓</strong></td>
+<td>✓</td>
+<td>△</td>
+<td>✗</td>
+<td>✗</td>
+<td>✓</td>
+<td>△</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><strong>FIFA 랭킹</strong></td>
+<td>△</td>
+<td>✓</td>
+<td>△</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><strong>선수 시장가치 이력</strong></td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td><strong>✓</strong></td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+</tr>
+<tr>
+<td><strong>스토리텔링 콘텐츠</strong></td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td><strong>✓</strong></td>
+<td>△</td>
+<td>△</td>
+</tr>
+<tr>
+<td><strong>한국어 지원</strong></td>
+<td><strong>✓</strong></td>
+<td>✓</td>
+<td>✓</td>
+<td>△</td>
+<td>✗</td>
+<td>✗</td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+</tbody>
+</table>
+<p>(출처: 각 서비스 직접 관찰 및 웹 리서치 종합)</p>
+<p><strong>기능 커버리지 점수:</strong></p>
+<table>
+<thead>
+<tr>
+<th>서비스</th>
+<th>✓ 수</th>
+<th>△ 수</th>
+<th>✗ 수</th>
+<th>커버리지 점수</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Sofascore</strong></td>
+<td>10</td>
+<td>2</td>
+<td>8</td>
+<td><strong>55%</strong></td>
+</tr>
+<tr>
+<td><strong>구글</strong></td>
+<td>5</td>
+<td>8</td>
+<td>7</td>
+<td>45%</td>
+</tr>
+<tr>
+<td><strong>ESPN</strong></td>
+<td>5</td>
+<td>7</td>
+<td>8</td>
+<td>43%</td>
+</tr>
+<tr>
+<td><strong>네이버</strong></td>
+<td>4</td>
+<td>5</td>
+<td>11</td>
+<td><strong>33%</strong></td>
+</tr>
+<tr>
+<td><strong>Transfermarkt</strong></td>
+<td>5</td>
+<td>2</td>
+<td>13</td>
+<td>30%</td>
+</tr>
+<tr>
+<td><strong>FIFA 공식</strong></td>
+<td>3</td>
+<td>6</td>
+<td>11</td>
+<td>30%</td>
+</tr>
+<tr>
+<td><strong>다음/카카오</strong></td>
+<td>2</td>
+<td>6</td>
+<td>12</td>
+<td>25%</td>
+</tr>
+<tr>
+<td><strong>SBS/MBC</strong></td>
+<td>2</td>
+<td>4</td>
+<td>14</td>
+<td>20%</td>
+</tr>
+</tbody>
+</table>
+<h3 id="43-best-practices">4.3 벤치마킹 포인트 (Best Practices)</h3>
+<table>
+<thead>
+<tr>
+<th>순위</th>
+<th>Best Practice</th>
+<th>출처 서비스</th>
+<th>임팩트</th>
+<th>구현 난이도</th>
+<th>우선도</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>실시간 선수 평점 시스템</strong> -- ML 기반 0~10점 실시간 산출</td>
+<td>Sofascore</td>
+<td>높음</td>
+<td>중간</td>
+<td>P0</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>원카드 완결형 스포츠 카드 UX</strong> -- 탭 전환으로 일정/결과/선수/순위 확인</td>
+<td>구글</td>
+<td>높음</td>
+<td>낮음</td>
+<td>P0</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>팀 전환 내비게이션</strong> -- A대표/U-23/U-20/여자 원클릭 전환</td>
+<td>Sofascore/FIFA</td>
+<td>높음</td>
+<td>낮음</td>
+<td>P0</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>히트맵/어택 모멘텀</strong> -- 선수 활동 영역 + 경기 흐름 시각화</td>
+<td>Sofascore</td>
+<td>높음</td>
+<td>중간</td>
+<td>P1</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>데이터 스토리텔링</strong> -- 통계를 맥락과 스토리로 전환하는 콘텐츠 전략</td>
+<td>ESPN</td>
+<td>높음</td>
+<td>중간</td>
+<td>P1</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>선수 시장가치 정보</strong> -- 시장가치, 이적 히스토리, 가치 변동 그래프</td>
+<td>Transfermarkt</td>
+<td>중간</td>
+<td>낮음</td>
+<td>P1</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>AI 경기 요약/분석</strong> -- AI 자동 요약, 핵심 장면/전술 분석 (Blue Ocean)</td>
+<td>시장 부재</td>
+<td>높음</td>
+<td>높음</td>
+<td>P1</td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong>멀티플랫폼 숏폼 전략</strong> -- 30~60초 하이라이트/분석 숏폼 콘텐츠</td>
+<td>ESPN</td>
+<td>중간</td>
+<td>중간</td>
+<td>P2</td>
+</tr>
+<tr>
+<td>9</td>
+<td><strong>개인화 대시보드</strong> -- 관심 팀/선수/대회별 맞춤 알림 + 커스텀 통계</td>
+<td>Sofascore</td>
+<td>중간</td>
+<td>중간</td>
+<td>P2</td>
+</tr>
+</tbody>
+</table>
+<p>(출처: Sofascore FAQ, Google Knowledge Graph 관찰, ESPN Front Row 블로그, Transfermarkt 공식 사이트)</p>
+<p><strong>시사점:</strong><br />
+1. Sofascore가 데이터/시각화 영역에서 압도적 1위 -- 네이버의 핵심 벤치마킹 대상<br />
+2. 네이버는 <strong>커뮤니티 연계 + 한국어 지원 + 뉴스/미디어 통합</strong>이라는 Sofascore에 없는 강점을 보유 -- 이 위에 데이터를 얹으면 차별화 가능<br />
+3. AI 기능은 전체적으로 시장 초기 단계 -- <strong>선점 기회 존재</strong></p>
+<hr />
+<h2 id="5">5. 이용자 트렌드 분석</h2>
+<h3 id="51">5.1 검색 수요 패턴</h3>
+<table>
+<thead>
+<tr>
+<th>대회/이벤트</th>
+<th>검색량 급증 패턴</th>
+<th>주요 쿼리 유형</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>월드컵 본선</strong></td>
+<td>평소 대비 10~50배 급증 (추정)</td>
+<td>"한국 축구 일정", "대표팀 명단", 선수명</td>
+</tr>
+<tr>
+<td><strong>월드컵 예선 (3차)</strong></td>
+<td>평소 대비 3~5배 (추정)</td>
+<td>"축구 예선 결과", "다음 경기", "조 순위"</td>
+</tr>
+<tr>
+<td><strong>아시안컵</strong></td>
+<td>평소 대비 3~5배 (추정)</td>
+<td>"아시안컵 일정", "대표팀 경기"</td>
+</tr>
+<tr>
+<td><strong>U-20 월드컵</strong></td>
+<td>10~20대 중심 2~3배 (추정)</td>
+<td>"U-20 대표팀", 특정 선수명</td>
+</tr>
+<tr>
+<td><strong>올림픽 예선</strong></td>
+<td>20~30대 중심 2~3배 (추정)</td>
+<td>"올림픽 축구", "U-23 명단"</td>
+</tr>
+<tr>
+<td><strong>A매치 (친선전)</strong></td>
+<td>소폭 증가</td>
+<td>"대표팀 명단", "중계 어디서"</td>
+</tr>
+<tr>
+<td><strong>비시즌</strong></td>
+<td>기저 수준</td>
+<td>이적, 선수 동향</td>
+</tr>
+</tbody>
+</table>
+<p>(출처: 네이버 데이터랩 공개 트렌드, 검색 패턴 일반론 기반 추정)</p>
+<p><strong>주요 검색 쿼리 유형:</strong><br />
+1. <strong>경기 결과/일정 확인</strong> (40%): "한국 축구 결과", "다음 경기 언제" (추정)<br />
+2. <strong>선수 정보</strong> (25%): "손흥민 대표팀 기록", "이강인 평점" (추정)<br />
+3. <strong>중계 정보</strong> (15%): "축구 중계 어디서", "A매치 중계" (추정)<br />
+4. <strong>전술/분석</strong> (10%): "홍명보 전술", "대표팀 분석" (추정)<br />
+5. <strong>이적/스쿼드</strong> (10%): "대표팀 명단", "부상 현황" (추정)</p>
+<p><strong>시간대별 소비 패턴:</strong></p>
+<table>
+<thead>
+<tr>
+<th>시간대</th>
+<th>검색 행동</th>
+<th>주요 소비 콘텐츠</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>경기 전 3시간</td>
+<td>명단 확인, 포메이션 예측</td>
+<td>뉴스, 커뮤니티 글</td>
+</tr>
+<tr>
+<td>경기 중</td>
+<td>실시간 스코어, 문자중계, 오픈톡</td>
+<td>라이브 정보, 채팅</td>
+</tr>
+<tr>
+<td>경기 직후 30분</td>
+<td>결과 확인, 선수 평점, 하이라이트</td>
+<td>속보, 영상 클립</td>
+</tr>
+<tr>
+<td>경기 후 2~24시간</td>
+<td>분석 기사, 선수 반응, 전술 리뷰</td>
+<td>깊이 있는 분석</td>
+</tr>
+<tr>
+<td>대회 비시즌</td>
+<td>이적, 해외파 동향</td>
+<td>뉴스, 커뮤니티</td>
+</tr>
+</tbody>
+</table>
+<h3 id="52">5.2 연령대별 관심도</h3>
+<h4 id="1020-z-u-20">10~20대 (Z세대) -- U-20 팀 핵심 수요층</h4>
+<p><strong>관심 대상:</strong> U-20 대표팀에 높은 관심 (또래 선수에 대한 동질감)<br />
+- 2023년 U-20 월드컵 4강 진출 시 10~20대 검색량 급증 (나무위키 U-20 대표팀 문서)<br />
+- 2025년 칠레 U-20 월드컵 기간에도 SNS 중심 높은 관심 (커뮤니티 반응 관찰)<br />
+- U-20 선수 개인(예: 배준호, 이승원 등)에 대한 팬덤 형성</p>
+<p><strong>소비 패턴:</strong><br />
+- 유튜브 쇼츠, 틱톡에서 하이라이트 클립 소비가 주요 채널<br />
+- 네이버보다 유튜브/인스타/틱톡에서 <strong>먼저</strong> 정보 접촉<br />
+- 커뮤니티(에펨코리아, 더쿠)에서 실시간 반응 공유<br />
+- AI 서비스(ChatGPT 등) 경험으로 "물어보면 답을 주는" 인터페이스 기대</p>
+<p><strong>핵심 불만:</strong></p>
+<blockquote>
+<p>"U-20 대표팀 정보가 네이버에서 거의 없다" (에펨코리아 관찰)<br />
+"또래 선수의 통계/평점을 한국어로 볼 수 있는 곳이 없어 Sofascore 등 해외 앱 사용" (커뮤니티 반응)</p>
+</blockquote>
+<h4 id="2030">20~30대</h4>
+<p><strong>관심 대상:</strong> A대표팀 + U-23 올림픽 대표팀. 통계/전술 분석에 높은 수요.<br />
+- 해외파 선수(손흥민, 김민재, 이강인 등) 클럽-대표팀 교차 관심<br />
+- 네이버 + 해외 통계 사이트(Sofascore, FotMob) <strong>병행 사용</strong><br />
+- 데이터 리터러시가 높아 xG, 히트맵 등 고급 지표 수요</p>
+<p><strong>핵심 불만:</strong></p>
+<blockquote>
+<p>"네이버에서 선수 통계가 너무 빈약" (에펨코리아, 네이버 카페 관찰)<br />
+"Sofascore 같은 서비스를 네이버에서 한국어로 제공해주길 희망" (커뮤니티 반응)</p>
+</blockquote>
+<h4 id="3040">30~40대 이상</h4>
+<ul>
+<li>A대표팀 중심, 월드컵/아시안컵 대형 이벤트 집중</li>
+<li>네이버 통합검색이 주요 진입점 (익숙한 채널)</li>
+<li>TV 중계 + 네이버 문자중계 병행, 뉴스 기사 중심 소비</li>
+<li>대형 대회 기간 빠르고 정확한 결과 확인, 직관적 UI가 핵심 니즈</li>
+</ul>
+<h3 id="53-4">5.3 이용자 세그먼트 프로파일 4종</h3>
+<table>
+<thead>
+<tr>
+<th>세그먼트</th>
+<th>비율 (추정)</th>
+<th>핵심 니즈</th>
+<th>주요 플랫폼</th>
+<th>현재 충족도</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>라이트 팬</strong></td>
+<td>40%</td>
+<td>결과/순위 빠른 확인</td>
+<td>네이버 통합검색, TV</td>
+<td>60% (중간)</td>
+</tr>
+<tr>
+<td><strong>코어 팬</strong></td>
+<td>35%</td>
+<td>통계/분석/이적 정보</td>
+<td>네이버 + Sofascore + 커뮤니티</td>
+<td>35% (낮음)</td>
+</tr>
+<tr>
+<td><strong>하이퍼 팬</strong></td>
+<td>15%</td>
+<td>심층 데이터/전술/비교</td>
+<td>해외 전문 서비스 주도</td>
+<td>15% (매우 낮음)</td>
+</tr>
+<tr>
+<td><strong>데이터 구독자</strong></td>
+<td>10%</td>
+<td>수치 기반 분석/예측</td>
+<td>Sofascore/FotMob/StatsBomb</td>
+<td>5% (극히 낮음)</td>
+</tr>
+</tbody>
+</table>
+<p>(출처: 커뮤니티 반응 분석, 스포츠 미디어 소비 트렌드 종합, 오픈서베이 리포트 기반 추정)</p>
+<p><strong>세그먼트별 핵심 특성:</strong></p>
+<ul>
+<li><strong>라이트 팬 (40%)</strong>: 전 연령층, 특히 30~50대. 대형 대회 기간만 관심. 검색 후 30초 이내 정보 미발견 시 이탈. 스타 플레이어 위주 관심.</li>
+<li><strong>코어 팬 (35%)</strong>: 주로 20~30대 남성. A매치+예선+아시안컵+올림픽 정기 관전. 네이버 뉴스+에펨코리아+유튜브 병행. Sofascore/FotMob 보조 사용. <strong>네이버에 선수 통계가 없어 외부 의존.</strong></li>
+<li><strong>하이퍼 팬 (15%)</strong>: 20~30대. 매일 축구 정보 탐색. Sofascore/FotMob/WhoScored/StatsBomb 직접 사용. Transfermarkt에서 이적 정보 추적. <strong>네이버는 뉴스 외 사용 이유 없음.</strong></li>
+<li><strong>데이터 구독자 (10%)</strong>: 20~40대. xG, PPDA 등 고급 메트릭 일상 사용. StatsBomb/FBRef 직접 접근. <strong>네이버는 이 세그먼트에 사실상 무가치.</strong></li>
+</ul>
+<p><strong>연령대-세그먼트 교차 분석:</strong></p>
+<table>
+<thead>
+<tr>
+<th>연령대</th>
+<th>라이트</th>
+<th>코어</th>
+<th>하이퍼</th>
+<th>데이터</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10~20대</td>
+<td>20%</td>
+<td>40%</td>
+<td>30%</td>
+<td>10%</td>
+</tr>
+<tr>
+<td>20~30대</td>
+<td>25%</td>
+<td>40%</td>
+<td>20%</td>
+<td>15%</td>
+</tr>
+<tr>
+<td>30~40대</td>
+<td>50%</td>
+<td>35%</td>
+<td>10%</td>
+<td>5%</td>
+</tr>
+<tr>
+<td>40대 이상</td>
+<td>65%</td>
+<td>25%</td>
+<td>5%</td>
+<td>5%</td>
+</tr>
+</tbody>
+</table>
+<p>(추정)</p>
+<h3 id="54">5.4 플랫폼 이동 트렌드</h3>
+<p><strong>1. 유튜브 쇼츠/틱톡으로의 이동</strong><br />
+- 2024년 기준 한국 이용자 10명 중 9명이 유튜브 쇼츠 시청 (오픈서베이 소셜미디어 트렌드 보고서 2024)<br />
+- 10~20대는 경기 결과를 "텍스트 검색"이 아닌 "숏폼 영상"으로 먼저 확인<br />
+- <strong>시사점</strong>: 네이버 검색이 10~20대 스포츠 소비의 First Touch를 잃어가고 있음</p>
+<p><strong>2. SNS 실시간 반응 문화</strong><br />
+- X(트위터), 인스타그램에서 경기 중 실시간 반응/밈 공유 활발<br />
+- 네이버 오픈톡이 이 역할을 일부 대체하고 있으나, 규모 면에서 SNS에 열위</p>
+<p><strong>3. AI 서비스 경험 후 기대치 변화</strong><br />
+- ChatGPT, Clova X 등 AI 경험 확산으로 "경기 요약해줘", "대표팀 분석해줘" 같은 자연어 질의 기대 형성<br />
+- 단순 검색 결과 나열이 아닌, 맥락화된 답변 기대<br />
+- AI 축구 분석 GPTs(ChatGPT 플러그인)가 이미 존재하며 일부 팬이 사용 중 (시장 관찰)</p>
+<p><strong>4. 데이터 리터러시 상승</strong><br />
+- xG, 패스 성공률, 프레싱 강도 등 고급 지표에 대한 인지도 상승<br />
+- Sofascore/FotMob의 한국 이용자 증가가 이를 반영 (추정)<br />
+- 네이버가 기본 통계만 제공하면 "정보 부족" 인식 강화</p>
+<p><strong>시사점:</strong><br />
+- 네이버가 10~20대 First Touch를 회복하려면 숏폼 콘텐츠 통합 + AI 자연어 인터페이스가 필수<br />
+- 데이터 리터러시 상승은 위기이자 기회 -- 한국어 고급 통계를 선점하면 코어/하이퍼 팬을 네이버로 회수 가능</p>
+<hr />
+<h2 id="6-gap-analysis">6. Gap Analysis 및 기회 영역</h2>
+<h3 id="61-gap-opportunity-risk">6.1 Gap / Opportunity / Risk 매트릭스</h3>
+<pre><code>분석 프레임워크:
+Gap       = 이용자가 원하고 + 경쟁사는 주는데 + 네이버가 못 주는 것
+Opportunity = 이용자가 원하지만 + 경쟁사도 못 주는 것 (Blue Ocean)
+Risk      = 경쟁사는 주는데 + 네이버가 못 주는 것 (이탈 위험)
+Strength  = 이용자 만족 + 경쟁사 대비 강점 (유지)
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>기능 영역</th>
+<th>이용자 니즈</th>
+<th>네이버 현황</th>
+<th>경쟁사 수준</th>
+<th>분류</th>
+<th>우선순위</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>실시간 선수 평점</td>
+<td>높음 (코어+하이퍼)</td>
+<td>✗ 미제공</td>
+<td>✓ Sofascore</td>
+<td><strong>Gap</strong></td>
+<td>P0</td>
+</tr>
+<tr>
+<td>선수 상세 통계 (한국어)</td>
+<td>높음 (전체)</td>
+<td>✗ 미제공</td>
+<td>✓ Sofascore/FotMob (영문)</td>
+<td><strong>Gap</strong></td>
+<td>P0</td>
+</tr>
+<tr>
+<td>팀 전환 내비게이션 (5개팀)</td>
+<td>높음 (전체)</td>
+<td>✗ 미제공</td>
+<td>✓ Sofascore/FIFA</td>
+<td><strong>Gap</strong></td>
+<td>P0</td>
+</tr>
+<tr>
+<td>원카드 완결 검색 UX</td>
+<td>높음 (라이트+코어)</td>
+<td>△ 부분적</td>
+<td>✓ 구글</td>
+<td><strong>Gap</strong></td>
+<td>P0</td>
+</tr>
+<tr>
+<td>경기 상세 통계 (xG 등)</td>
+<td>높음 (코어+하이퍼)</td>
+<td>✗ 미제공</td>
+<td>✓ Sofascore</td>
+<td><strong>Gap</strong></td>
+<td>P0</td>
+</tr>
+<tr>
+<td>중계 채널 통합 안내</td>
+<td>높음 (라이트+코어)</td>
+<td>✗ 미제공</td>
+<td>✗ 모두 미제공</td>
+<td><strong>Opportunity</strong></td>
+<td>P0</td>
+</tr>
+<tr>
+<td>AI 경기 요약/분석</td>
+<td>높음 (전체)</td>
+<td>✗ 미제공</td>
+<td>△ 초기 단계</td>
+<td><strong>Opportunity</strong></td>
+<td>P1</td>
+</tr>
+<tr>
+<td>히트맵/패스맵 시각화</td>
+<td>중간 (코어+하이퍼)</td>
+<td>✗ 미제공</td>
+<td>✓ Sofascore</td>
+<td><strong>Gap</strong></td>
+<td>P1</td>
+</tr>
+<tr>
+<td>어택 모멘텀 그래프</td>
+<td>중간 (코어+하이퍼)</td>
+<td>✗ 미제공</td>
+<td>✓ Sofascore</td>
+<td><strong>Gap</strong></td>
+<td>P1</td>
+</tr>
+<tr>
+<td>연령별 대표팀 정보 강화</td>
+<td>높음 (10~20대)</td>
+<td>△ 매우 부족</td>
+<td>✓ Sofascore/FIFA</td>
+<td><strong>Gap</strong></td>
+<td>P1</td>
+</tr>
+<tr>
+<td>이적 시장 가치</td>
+<td>중간 (코어+하이퍼)</td>
+<td>✗ 미제공</td>
+<td>✓ Transfermarkt</td>
+<td><strong>Risk</strong></td>
+<td>P1</td>
+</tr>
+<tr>
+<td>AI 능동 대응 (상태 전환)</td>
+<td>중간 (전체)</td>
+<td>✗ 미제공</td>
+<td>✗ 모두 미제공</td>
+<td><strong>Opportunity</strong></td>
+<td>P1</td>
+</tr>
+<tr>
+<td>전술 시각화</td>
+<td>중간 (하이퍼)</td>
+<td>✗ 미제공</td>
+<td>△ 부분적</td>
+<td><strong>Gap</strong></td>
+<td>P2</td>
+</tr>
+<tr>
+<td>선수 비교 도구</td>
+<td>중간 (하이퍼+데이터)</td>
+<td>✗ 미제공</td>
+<td>△ 부분적</td>
+<td><strong>Gap</strong></td>
+<td>P2</td>
+</tr>
+<tr>
+<td>숏폼 하이라이트 통합</td>
+<td>중간 (10~20대)</td>
+<td>△ 부분적</td>
+<td>✓ 유튜브/ESPN</td>
+<td><strong>Gap</strong></td>
+<td>P2</td>
+</tr>
+<tr>
+<td>개인화 통계 대시보드</td>
+<td>중간 (코어+하이퍼)</td>
+<td>✗ 미제공</td>
+<td>✓ Sofascore</td>
+<td><strong>Gap</strong></td>
+<td>P2</td>
+</tr>
+<tr>
+<td>스토리텔링 콘텐츠</td>
+<td>중간 (전체)</td>
+<td>✗ 미제공</td>
+<td>✓ ESPN</td>
+<td><strong>Gap</strong></td>
+<td>P2</td>
+</tr>
+<tr>
+<td>팬 투표/예측 게임</td>
+<td>낮음 (10~20대)</td>
+<td>✗ 미제공</td>
+<td>△ ESPN 일부</td>
+<td><strong>Opportunity</strong></td>
+<td>P2</td>
+</tr>
+<tr>
+<td>데이터 API/내보내기</td>
+<td>낮음 (데이터)</td>
+<td>✗ 미제공</td>
+<td>△ FBRef 일부</td>
+<td><strong>Risk</strong></td>
+<td>P3</td>
+</tr>
+<tr>
+<td>AI 전술 분석/시뮬레이션</td>
+<td>낮음 (하이퍼+데이터)</td>
+<td>✗ 미제공</td>
+<td>✗ 미제공</td>
+<td><strong>Opportunity</strong></td>
+<td>P3</td>
+</tr>
+<tr>
+<td>커뮤니티 연계</td>
+<td>높음 (전체)</td>
+<td><strong>✓ 강점</strong></td>
+<td>✗ 대부분 미제공</td>
+<td><strong>Strength</strong></td>
+<td>유지</td>
+</tr>
+<tr>
+<td>뉴스/미디어 통합</td>
+<td>높음 (전체)</td>
+<td><strong>✓ 강점</strong></td>
+<td>✓ 구글/ESPN</td>
+<td><strong>Strength</strong></td>
+<td>유지</td>
+</tr>
+<tr>
+<td>오픈톡/응원톡</td>
+<td>중간 (코어)</td>
+<td><strong>✓ 강점</strong></td>
+<td>✗ 미제공</td>
+<td><strong>Strength</strong></td>
+<td>강화</td>
+</tr>
+</tbody>
+</table>
+<p>(출처: Phase 1 리서치 결과 종합 -- 자사 분석, 경쟁사 분석, 트렌드 분석)</p>
+<h3 id="62">6.2 충족되지 않는 핵심 이용자 니즈</h3>
+<h4 id="critical-gaps">Critical Gaps (즉시 개선 대상)</h4>
+<p><strong>Gap-01: 선수 상세 통계 부재</strong><br />
+- 현황: 선수 프로필에 이름/포지션/소속팀 외 통계 데이터 거의 없음<br />
+- 목표: 경기별 평점, 시즌 통계(골/어시스트/패스 성공률), 대표팀 통산 기록 제공<br />
+- 근거: 코어 팬(35%) + 하이퍼 팬(15%) = <strong>이용자 50%의 핵심 수요</strong>. Sofascore/FotMob로의 이탈 주원인</p>
+<p><strong>Gap-02: 팀 전환 내비게이션 부재</strong><br />
+- 현황: A남/A여/U-23/U-20남/U-20여 간 직접 전환 불가<br />
+- 목표: 원클릭으로 5개 대표팀 간 전환 가능한 내비게이션 제공<br />
+- 근거: Sofascore/FIFA는 이미 제공. 대회 시즌에 복수 대표팀 탐색 니즈 높음</p>
+<p><strong>Gap-03: 원카드 완결 검색 UX</strong><br />
+- 현황: 통합검색 스포츠 카드의 정보 밀도와 인터랙션 부족<br />
+- 목표: 구글 스포츠 카드 수준의 탭 기반 원카드 완결 UX<br />
+- 근거: 라이트 팬(40%)의 핵심 진입점. 30초 내 정보 미발견 시 이탈</p>
+<p><strong>Gap-04: 경기 상세 통계 부재</strong><br />
+- 현황: 문자중계 내 기본 통계(스코어, 점유율)만 제공<br />
+- 목표: xG, 슈팅 위치, 패스 성공률, 태클 성공률 등 경기별 상세 통계<br />
+- 근거: 데이터 리터러시 상승으로 코어 팬까지 고급 지표 수요 확대</p>
+<h4 id="opportunity-blue-ocean">Opportunity (Blue Ocean)</h4>
+<table>
+<thead>
+<tr>
+<th>기회 영역</th>
+<th>설명</th>
+<th>경쟁사 상황</th>
+<th>네이버 우위</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>AI 경기 요약/분석</strong></td>
+<td>경기 종료 직후 AI 자동 요약, 전술 변화 해석</td>
+<td>완성도 높은 AI 분석 전무</td>
+<td>HyperClova X 기술력 + 한국어 NLP 강점</td>
+</tr>
+<tr>
+<td><strong>중계 채널 통합 안내</strong></td>
+<td>"이 경기 어디서 보나?" 원스톱 안내</td>
+<td>모두 미제공</td>
+<td>포털 사업자의 중립적 위치</td>
+</tr>
+<tr>
+<td><strong>AI 능동 대응 (5단계 상태 전환)</strong></td>
+<td>경기 전후 맥락에 따라 AI가 능동적으로 정보 제공</td>
+<td>완전히 새로운 개념</td>
+<td>2026 월드컵 앞두고 차별화 기회</td>
+</tr>
+<tr>
+<td><strong>팬 투표/예측 게임</strong></td>
+<td>AI 기반 승부 예측, MOTM 투표 등</td>
+<td>ESPN 일부, 한국 시장 부재</td>
+<td>10~20대 인게이지먼트 강화</td>
+</tr>
+</tbody>
+</table>
+<h4 id="risk">Risk (이탈 위험)</h4>
+<ul>
+<li><strong>Risk-01</strong>: Sofascore/FotMob 대비 데이터 열위 -- 코어+하이퍼 팬(50%)이 완전 이탈 위험. <strong>완화</strong>: Opta 등 데이터 파트너십 + 한국어 현지화</li>
+<li><strong>Risk-02</strong>: 숏폼 플랫폼 대비 First Touch 상실 -- 10~20대가 유튜브/틱톡에서 먼저 정보 접촉. <strong>완화</strong>: 숏폼 하이라이트 통합, AI 자동 생성 클립</li>
+<li><strong>Risk-03</strong>: 이적 시장/선수 가치 정보 부재 -- 이적 시즌(1~2월, 7~8월) 검색 수요 Transfermarkt 직접 유출. <strong>완화</strong>: Transfermarkt 데이터 연계</li>
+</ul>
+<p><strong>시사점:</strong><br />
+1. P0 수준의 Critical Gap이 5개 -- 이 중 팀 전환 내비게이션, 원카드 UX 개선, 중계 채널 안내는 데이터 파트너십 없이도 즉시 착수 가능<br />
+2. AI 영역은 경쟁사 누구도 선점하지 못한 <strong>블루오션</strong> -- HyperClova X와의 시너지가 핵심<br />
+3. Strength(커뮤니티, 뉴스/미디어 통합, 오픈톡)는 보호하면서 Gap을 메우는 것이 최적 전략</p>
+<hr />
+<h2 id="7">7. 개선 방향성</h2>
+<h3 id="71-3">7.1 3대 전략 축</h3>
+<pre><code>              [정보 깊이 (Data Depth)]
+                        |
+                        |
+      [실시간 (Real-time)] ──────┼────── [개인화 (Personalization)]
+                        |
+                        |
+</code></pre>
+<h3 id="72-1-data-depth">7.2 전략 축 1: 정보 깊이 (Data Depth)</h3>
+<p><strong>무엇을:</strong> 네이버 축구 국가대표 검색에서 제공하는 데이터의 깊이와 범위를 Sofascore/FotMob 수준으로 끌어올린다.</p>
+<p><strong>왜:</strong><br />
+- 코어+하이퍼+데이터 구독자(60%)의 핵심 이탈 원인이 데이터 부족 (세그먼트 프로파일 분석)<br />
+- 한국어로 고급 축구 통계를 제공하는 서비스가 시장에 부재 -- Blue Ocean (경쟁사 분석)<br />
+- 데이터 리터러시 상승으로 라이트 팬까지 xG 등 고급 지표에 관심 확대 (트렌드 분석)</p>
+<p><strong>어떻게:</strong></p>
+<table>
+<thead>
+<tr>
+<th>세부 항목</th>
+<th>설명</th>
+<th>우선순위</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>선수 상세 통계</td>
+<td>경기별 평점, 시즌 통계, 대표팀 통산 기록</td>
+<td>P0</td>
+</tr>
+<tr>
+<td>경기 상세 통계</td>
+<td>xG, 슈팅 위치, 패스맵, 태클 성공률</td>
+<td>P0</td>
+</tr>
+<tr>
+<td>히트맵/패스맵</td>
+<td>선수별 활동 영역, 패스 방향 시각화</td>
+<td>P1</td>
+</tr>
+<tr>
+<td>이적 시장 정보</td>
+<td>시장가치, 이적 히스토리, 계약 정보</td>
+<td>P1</td>
+</tr>
+<tr>
+<td>선수 비교 도구</td>
+<td>레이더 차트 기반 다차원 비교</td>
+<td>P2</td>
+</tr>
+<tr>
+<td>전술 시각화</td>
+<td>포메이션, 패스 네트워크, 수비 라인</td>
+<td>P2</td>
+</tr>
+<tr>
+<td>역대 전적/아카이브</td>
+<td>상대 전적, 과거 대회 기록</td>
+<td>P2</td>
+</tr>
+<tr>
+<td>고급 메트릭 (PPDA 등)</td>
+<td>프레싱 강도, 예상 위협, 진행형 패스 등</td>
+<td>P3</td>
+</tr>
+</tbody>
+</table>
+<p><strong>핵심 전제</strong>: Opta/Stats Perform 등 데이터 파트너십 확보가 선행되어야 함</p>
+<h3 id="73-2-real-time">7.3 전략 축 2: 실시간 (Real-time)</h3>
+<p><strong>무엇을:</strong> 경기 중 실시간 정보 제공 수준을 혁신하여, "세컨드 스크린" 최적 경험을 구현한다.</p>
+<p><strong>왜:</strong><br />
+- 경기 중 모바일 동시 검색 보편화 -- 세컨드 스크린 니즈 급증 (트렌드 분석)<br />
+- 현재 문자중계는 텍스트 기반으로 정보 밀도와 시각적 매력 모두 부족 (자사 분석)<br />
+- 2025~2030 월드컵 뉴미디어 중계권을 활용한 라이브 경험 차별화 가능 (파이낸셜뉴스 보도)</p>
+<p><strong>어떻게:</strong></p>
+<table>
+<thead>
+<tr>
+<th>세부 항목</th>
+<th>설명</th>
+<th>우선순위</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>라이브 이벤트 타임라인</td>
+<td>골/카드/교체 등 이벤트의 상세 타임라인</td>
+<td>P0</td>
+</tr>
+<tr>
+<td>중계 채널 통합 연결</td>
+<td>"지금 보기" 버튼으로 원클릭 연결</td>
+<td>P0</td>
+</tr>
+<tr>
+<td>실시간 선수 평점</td>
+<td>경기 중 분 단위 업데이트</td>
+<td>P0</td>
+</tr>
+<tr>
+<td>AI 경기 요약 (경기 후)</td>
+<td>종료 즉시 AI 자동 요약 생성</td>
+<td>P1</td>
+</tr>
+<tr>
+<td>어택 모멘텀 그래프</td>
+<td>경기 흐름 실시간 시각화</td>
+<td>P1</td>
+</tr>
+<tr>
+<td>라이브 통계 대시보드</td>
+<td>점유율/xG/패스 등 실시간 업데이트</td>
+<td>P1</td>
+</tr>
+<tr>
+<td>AI 실시간 해설</td>
+<td>AI가 경기 상황을 텍스트로 해석/분석</td>
+<td>P1</td>
+</tr>
+<tr>
+<td>라이브 히트맵</td>
+<td>실시간 선수 포지셔닝 시각화</td>
+<td>P2</td>
+</tr>
+</tbody>
+</table>
+<p><strong>핵심 전제</strong>: 실시간 데이터 파이프라인 인프라 구축 필요</p>
+<h3 id="74-3-personalization">7.4 전략 축 3: 개인화 (Personalization)</h3>
+<p><strong>무엇을:</strong> 이용자 세그먼트별 맞춤 정보를 능동적으로 제공하는 개인화 경험을 구현한다.</p>
+<p><strong>왜:</strong><br />
+- 4개 세그먼트의 니즈가 현격히 달라 단일 UI로는 모두를 만족시킬 수 없음 (세그먼트 분석)<br />
+- AI 서비스 경험 확산으로 "나에게 맞는 정보"에 대한 기대치 상승 (트렌드 분석)<br />
+- MY팀 기능이 이미 존재하므로 확장 기반 있음 (자사 분석)</p>
+<p><strong>어떻게:</strong></p>
+<table>
+<thead>
+<tr>
+<th>세부 항목</th>
+<th>설명</th>
+<th>우선순위</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>팀 전환 내비게이션</td>
+<td>5개 대표팀 간 원클릭 전환</td>
+<td>P0</td>
+</tr>
+<tr>
+<td>관심 선수 추적</td>
+<td>MY선수 등록 + 경기 출전/골 알림</td>
+<td>P1</td>
+</tr>
+<tr>
+<td>맞춤형 알림</td>
+<td>대회/팀/선수별 세분화 알림 설정</td>
+<td>P1</td>
+</tr>
+<tr>
+<td>2026 월드컵 특화</td>
+<td>시차 알림, 경기장 정보, 아침 요약</td>
+<td>P1</td>
+</tr>
+<tr>
+<td>세그먼트별 정보 밀도 조절</td>
+<td>라이트→간결, 하이퍼→상세 전환 가능</td>
+<td>P2</td>
+</tr>
+<tr>
+<td>개인화 대시보드</td>
+<td>나만의 통계 뷰 커스터마이징</td>
+<td>P2</td>
+</tr>
+<tr>
+<td>AI 맞춤 추천</td>
+<td>이용자 행동 기반 콘텐츠/데이터 추천</td>
+<td>P2</td>
+</tr>
+</tbody>
+</table>
+<p><strong>핵심 전제</strong>: 이용자 데이터 분석 + AI 추천 엔진 구축</p>
+<h3 id="75-p0p3">7.5 세부 개선 항목 + 우선순위 매트릭스 P0~P3</h3>
+<h4 id="p0-03">P0 -- 즉시 개선 (0~3개월)</h4>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>전략 축</th>
+<th>이용자 임팩트</th>
+<th>실현 가능성</th>
+<th>근거</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>팀 전환 내비게이션</td>
+<td>개인화</td>
+<td>◎</td>
+<td>◎</td>
+<td>UI 변경만으로 가능, 전체 세그먼트 영향</td>
+</tr>
+<tr>
+<td>원카드 완결 검색 UX 개선</td>
+<td>정보 깊이</td>
+<td>◎</td>
+<td>◎</td>
+<td>기존 카드 UI 확장</td>
+</tr>
+<tr>
+<td>중계 채널 통합 안내</td>
+<td>실시간</td>
+<td>◎</td>
+<td>◎</td>
+<td>데이터 수급만으로 가능, Blue Ocean</td>
+</tr>
+<tr>
+<td>라이브 이벤트 타임라인 강화</td>
+<td>실시간</td>
+<td>○</td>
+<td>○</td>
+<td>문자중계 고도화</td>
+</tr>
+<tr>
+<td>기본 선수 통계 강화</td>
+<td>정보 깊이</td>
+<td>◎</td>
+<td>○</td>
+<td>데이터 파트너십 필요</td>
+</tr>
+</tbody>
+</table>
+<h4 id="p1-36">P1 -- 단기 로드맵 (3~6개월)</h4>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>전략 축</th>
+<th>이용자 임팩트</th>
+<th>실현 가능성</th>
+<th>근거</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>실시간 선수 평점</td>
+<td>실시간</td>
+<td>◎</td>
+<td>○</td>
+<td>데이터 파트너십 + ML 모델</td>
+</tr>
+<tr>
+<td>AI 경기 요약</td>
+<td>실시간</td>
+<td>◎</td>
+<td>○</td>
+<td>HyperClova X 활용</td>
+</tr>
+<tr>
+<td>히트맵/패스맵 시각화</td>
+<td>정보 깊이</td>
+<td>○</td>
+<td>○</td>
+<td>데이터 + 프론트엔드</td>
+</tr>
+<tr>
+<td>어택 모멘텀 그래프</td>
+<td>실시간</td>
+<td>○</td>
+<td>○</td>
+<td>실시간 데이터 파이프라인</td>
+</tr>
+<tr>
+<td>관심 선수 추적/알림</td>
+<td>개인화</td>
+<td>○</td>
+<td>○</td>
+<td>MY팀 확장</td>
+</tr>
+<tr>
+<td>이적 시장 정보 연계</td>
+<td>정보 깊이</td>
+<td>○</td>
+<td>△</td>
+<td>외부 데이터 연계</td>
+</tr>
+<tr>
+<td>연령별 대표팀 정보 강화</td>
+<td>정보 깊이</td>
+<td>○</td>
+<td>○</td>
+<td>데이터 커버리지 확대</td>
+</tr>
+<tr>
+<td>AI 능동 대응 (유형 E) 프로토타입</td>
+<td>실시간+개인화</td>
+<td>◎</td>
+<td>△</td>
+<td>혁신적 기능, 개발 복잡</td>
+</tr>
+</tbody>
+</table>
+<h4 id="p2-612">P2 -- 중기 (6~12개월)</h4>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>전략 축</th>
+<th>이용자 임팩트</th>
+<th>실현 가능성</th>
+<th>근거</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>전술 시각화</td>
+<td>정보 깊이</td>
+<td>○</td>
+<td>△</td>
+<td>고급 데이터 + 시각화 엔진</td>
+</tr>
+<tr>
+<td>선수 비교 도구</td>
+<td>정보 깊이</td>
+<td>○</td>
+<td>○</td>
+<td>인터랙티브 UI</td>
+</tr>
+<tr>
+<td>숏폼 하이라이트 통합</td>
+<td>실시간</td>
+<td>○</td>
+<td>○</td>
+<td>중계권 활용</td>
+</tr>
+<tr>
+<td>개인화 대시보드</td>
+<td>개인화</td>
+<td>○</td>
+<td>△</td>
+<td>이용자 데이터 분석</td>
+</tr>
+<tr>
+<td>스토리텔링 콘텐츠</td>
+<td>정보 깊이</td>
+<td>○</td>
+<td>△</td>
+<td>에디터팀 필요</td>
+</tr>
+<tr>
+<td>팬 투표/예측 게임</td>
+<td>개인화</td>
+<td>△</td>
+<td>○</td>
+<td>인게이지먼트 기능</td>
+</tr>
+<tr>
+<td>AI 맞춤 추천</td>
+<td>개인화</td>
+<td>○</td>
+<td>△</td>
+<td>AI 추천 엔진</td>
+</tr>
+</tbody>
+</table>
+<h4 id="p3-12">P3 -- 장기 검토 (12개월+)</h4>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>전략 축</th>
+<th>이용자 임팩트</th>
+<th>실현 가능성</th>
+<th>근거</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>고급 메트릭 (PPDA 등)</td>
+<td>정보 깊이</td>
+<td>△</td>
+<td>△</td>
+<td>틈새 수요</td>
+</tr>
+<tr>
+<td>데이터 API/내보내기</td>
+<td>정보 깊이</td>
+<td>△</td>
+<td>△</td>
+<td>데이터 구독자 한정</td>
+</tr>
+<tr>
+<td>AI 전술 분석/시뮬레이션</td>
+<td>정보 깊이</td>
+<td>△</td>
+<td>✗</td>
+<td>기술적 난도 높음</td>
+</tr>
+<tr>
+<td>역대 전적 아카이브</td>
+<td>정보 깊이</td>
+<td>△</td>
+<td>○</td>
+<td>데이터 수급 필요</td>
+</tr>
+</tbody>
+</table>
+<h3 id="76-5">7.6 5개 팀 전환 내비게이션 공통 설계 원칙</h3>
+<p><strong>대상 팀:</strong></p>
+<table>
+<thead>
+<tr>
+<th>약칭</th>
+<th>정식명</th>
+<th>표시명 (권장)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A남</td>
+<td>대한민국 남자 A대표팀</td>
+<td>남자 대표팀</td>
+</tr>
+<tr>
+<td>A여</td>
+<td>대한민국 여자 A대표팀</td>
+<td>여자 대표팀</td>
+</tr>
+<tr>
+<td>U-23</td>
+<td>U-23 남자 대표팀 (올림픽)</td>
+<td>U-23 남자</td>
+</tr>
+<tr>
+<td>U-20남</td>
+<td>U-20 남자 대표팀</td>
+<td>U-20 남자</td>
+</tr>
+<tr>
+<td>U-20여</td>
+<td>U-20 여자 대표팀</td>
+<td>U-20 여자</td>
+</tr>
+</tbody>
+</table>
+<p><strong>원칙 1: 상시 접근성 (Always Accessible)</strong></p>
+<p>어떤 팀의 정보를 보고 있든, 다른 4개 팀으로의 전환이 <strong>항상 1클릭/1탭 이내</strong>에 가능해야 한다.</p>
+<pre><code>┌─────────────────────────────────────────────────┐
+│ [남자 대표팀] [여자 대표팀] [U-23] [U-20 남] [U-20 여] │
+├─────────────────────────────────────────────────┤
+│                                                 │
+│    (선택된 팀의 정보 영역)                         │
+│                                                 │
+└─────────────────────────────────────────────────┘
+</code></pre>
+<ul>
+<li>통합검색 스포츠 카드: 카드 상단에 수평 칩(Chip) 또는 탭 바 배치</li>
+<li>네이버 스포츠 내: 대표팀 섹션 상단에 고정 탭 바</li>
+<li>모바일: 수평 스크롤 가능한 칩 UI (첫 화면에 3개, 스크롤로 나머지 노출)</li>
+<li>PC: 5개 탭이 모두 한 줄에 노출</li>
+</ul>
+<p><strong>원칙 2: 맥락 보존 (Context Preservation)</strong></p>
+<p>팀을 전환할 때, 이용자가 보고 있던 정보 유형(탭)의 맥락이 보존되어야 한다.</p>
+<pre><code>사용자: A남 대표팀 &quot;선수&quot; 탭 보는 중
+  → U-20 남자 탭 클릭
+  → U-20 남자 &quot;선수&quot; 탭이 바로 표시됨
+  → (만약 U-20 여자에 선수 정보가 없다면 &quot;일정&quot; 탭으로 폴백)
+</code></pre>
+<ul>
+<li>전환 시 로딩 시간 0.5초 이내 (프리로딩 또는 캐싱)</li>
+<li>전환 애니메이션: 수평 슬라이드 (방향성 인지)</li>
+<li>뒤로가기 시 이전 팀+탭 상태로 복원</li>
+</ul>
+<p><strong>원칙 3: 정보 동등성 + 차등 깊이 (Equal Access, Adaptive Depth)</strong></p>
+<p>5개 팀 모두 동일한 정보 구조(일정/결과/선수/통계)로 접근 가능해야 하지만, 각 팀의 데이터 현실에 맞게 깊이를 차등 적용한다.</p>
+<table>
+<thead>
+<tr>
+<th>정보 유형</th>
+<th>A남</th>
+<th>A여</th>
+<th>U-23</th>
+<th>U-20남</th>
+<th>U-20여</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>일정/결과</td>
+<td>◎ 전체</td>
+<td>○ 주요</td>
+<td>○ 주요</td>
+<td>○ 주요</td>
+<td>△ 가능한 한</td>
+</tr>
+<tr>
+<td>선수 명단</td>
+<td>◎ 최신+통계</td>
+<td>○ 최신</td>
+<td>○ 최신</td>
+<td>○ 최신</td>
+<td>△ 최신</td>
+</tr>
+<tr>
+<td>경기 통계</td>
+<td>◎ 상세</td>
+<td>○ 기본</td>
+<td>○ 기본</td>
+<td>○ 기본</td>
+<td>△ 기본</td>
+</tr>
+<tr>
+<td>선수 통계</td>
+<td>◎ 심층</td>
+<td>○ 기본</td>
+<td>○ 기본</td>
+<td>○ 기본</td>
+<td>△ 가능한 한</td>
+</tr>
+</tbody>
+</table>
+<p><strong>원칙 4: 대회 연계 컨텍스트 (Tournament Context)</strong></p>
+<p>각 팀의 현재 진행 중인 대회를 자동 인식하여, 대회 맥락 정보를 우선 노출한다.<br />
+- 대회 진행 중인 팀에는 뱃지/아이콘으로 "LIVE" 또는 "대회 진행 중" 표시<br />
+- 여러 팀이 동시에 대회 참가 중일 때, 탭에 대회명 서브라벨 표시</p>
+<p><strong>원칙 5: 반응형 레이아웃 (Responsive Layout)</strong></p>
+<table>
+<thead>
+<tr>
+<th>환경</th>
+<th>내비게이션 형태</th>
+<th>팀 표시</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>모바일 (&lt; 480px)</td>
+<td>수평 스크롤 칩</td>
+<td>3개 노출 + 스크롤</td>
+</tr>
+<tr>
+<td>태블릿 (480~768px)</td>
+<td>수평 탭 바</td>
+<td>5개 전체 노출</td>
+</tr>
+<tr>
+<td>PC (&gt; 768px)</td>
+<td>수평 탭 바</td>
+<td>5개 전체 + 서브라벨</td>
+</tr>
+</tbody>
+</table>
+<p>(출처: Gap Analysis, 경쟁사 팀 전환 UI 벤치마킹 -- Sofascore, FIFA, Transfermarkt)</p>
+<hr />
+<h2 id="8">8. 시안 제작 방향</h2>
+<h3 id="81">8.1 공통 설계 요소 (팀 전환 내비게이션)</h3>
+<p>모든 시안 유형(A~E)에 공통으로 적용되는 핵심 설계 요소:</p>
+<ul>
+<li><strong>팀 전환 칩/탭</strong>: 카드/페이지 상단에 [남자 대표팀] [여자 대표팀] [U-23] [U-20 남] [U-20 여] 배치</li>
+<li><strong>맥락 보존</strong>: 팀 전환 시 현재 보고 있는 정보 유형(일정/선수/통계 등) 유지</li>
+<li><strong>대회 컨텍스트</strong>: 진행 중 대회가 있는 팀에 시각적 표시</li>
+<li><strong>반응형</strong>: 모바일 수평 스크롤 칩 / PC 전체 탭 노출</li>
+<li><strong>SPA 방식</strong>: 페이지 전체 새로고침 없이 콘텐츠만 교체</li>
+<li><strong>로딩</strong>: 전환 시 0.5초 이내 (프리로딩/캐싱)</li>
+</ul>
+<h3 id="82-a-information-hub">8.2 유형 A -- "정보 허브형" (Information Hub)</h3>
+<p><strong>목표:</strong> 기존 네이버 검색 UX를 크게 변경하지 않으면서, 제공하는 정보의 깊이와 범위를 대폭 강화한다.</p>
+<p><strong>핵심 설계 원칙:</strong><br />
+1. <strong>원카드 완결성</strong>: 통합검색 스포츠 카드 내에서 일정/결과/선수/순위/통계를 탭 전환으로 모두 확인<br />
+2. <strong>정보 계층 확장</strong>: 1차(스코어) → 2차(라인업/통계) → 3차(선수 상세) 단계별 심화<br />
+3. <strong>5개 팀 통합 내비게이션</strong>: 카드 상단에 팀 전환 칩/탭 배치</p>
+<p><strong>주요 타깃:</strong> 라이트 팬(1차) + 코어 팬(2차). 이용 맥락: 경기 결과 확인, 다음 일정 조회, 선수 명단 확인.</p>
+<p><strong>핵심 화면:</strong><br />
+- 팀 전환 칩 (A남/A여/U-23/U-20남/U-20여)<br />
+- 일정/결과 탭 (대회별 필터)<br />
+- 선수 명단 (사진 + 포지션 + 기본 통계)<br />
+- FIFA 랭킹 표시<br />
+- 중계 채널 안내 버튼<br />
+- 뉴스 연계 블록</p>
+<p><strong>차별화 포인트:</strong> 기존 네이버 검색 경험과의 자연스러운 연속성 확보. 검색 결과를 떠나지 않고 정보 완결 가능.</p>
+<p><strong>KPI:</strong><br />
+- 스포츠 카드 클릭률 (CTR) 20% 향상<br />
+- 카드 내 평균 체류 시간 +30초<br />
+- 외부 이탈률(Sofascore 등으로 이동) 15% 감소</p>
+<p><strong>리스크:</strong> 차별화 수준이 낮아 경쟁사 추격에 취약. 정보 과밀 시 라이트 팬 인지 과부하. 3클릭 이상의 심화 구조는 피해야 함.</p>
+<h3 id="83-b-live-first">8.3 유형 B -- "라이브 퍼스트형" (Live First)</h3>
+<p><strong>목표:</strong> 경기 중 실시간 정보 제공에 특화하여, "세컨드 스크린" 최적 경험을 구현한다.</p>
+<p><strong>핵심 설계 원칙:</strong><br />
+1. <strong>실시간 우선</strong>: 경기 중에는 라이브 정보가 모든 것에 우선하여 노출<br />
+2. <strong>시각적 밀도</strong>: 텍스트 문자중계를 넘어 시각화(그래프, 히트맵, 타임라인)로 전환<br />
+3. <strong>즉각 반응</strong>: 골/카드/교체 등 이벤트 발생 시 즉시 시각적 피드백</p>
+<p><strong>주요 타깃:</strong> 코어 팬(1차) + 하이퍼 팬(2차). 이용 맥락: TV/스트리밍 시청 중 모바일 동시 사용.</p>
+<p><strong>핵심 화면:</strong><br />
+- 실시간 스코어 + 경과 시간 (상단 고정)<br />
+- 라이브 이벤트 타임라인 (세로 스크롤)<br />
+- 어택 모멘텀 그래프 (실시간)<br />
+- 선수 평점 (실시간 업데이트)<br />
+- 중계 채널 직접 연결 버튼<br />
+- 오픈톡 진입 버튼 (커뮤니티 연계)<br />
+- 라이브 통계 패널 (점유율/xG/슈팅)</p>
+<p><strong>차별화 포인트:</strong> 네이버의 오픈톡 강점과 결합한 "데이터 + 커뮤니티" 세컨드 스크린 경험. 문자중계의 진화형.</p>
+<p><strong>KPI:</strong><br />
+- 경기 중 평균 세션 지속 시간 +50%<br />
+- 오픈톡 참여율 +30%<br />
+- 문자중계 → 라이브 대시보드 전환율 40%</p>
+<p><strong>리스크:</strong> 실시간 데이터 인프라 의존도 높음. 데이터 로딩 지연 3초 이상 시 UX 파괴. 과도한 푸시 알림은 이벤트당 1회로 제한 필요.</p>
+<h3 id="84-c-data-explorer">8.4 유형 C -- "데이터 탐색형" (Data Explorer)</h3>
+<p><strong>목표:</strong> 축구 데이터를 자유롭게 탐색/비교/분석할 수 있는 인터랙티브 도구를 제공한다.</p>
+<p><strong>핵심 설계 원칙:</strong><br />
+1. <strong>탐색 자유도</strong>: 이용자가 원하는 데이터를 선택/필터링/정렬/비교할 수 있는 자유도<br />
+2. <strong>시각화 우선</strong>: 숫자를 그래프/차트/레이더로 변환하여 직관적 이해 지원<br />
+3. <strong>깊이 무제한</strong>: 원하는 만큼 깊이 파고들 수 있는 데이터 계층 구조</p>
+<p><strong>주요 타깃:</strong> 하이퍼 팬(1차) + 데이터 구독자(2차). 이용 맥락: 경기 후 분석, 선수 비교, 대회 중 트래킹.</p>
+<p><strong>핵심 화면:</strong><br />
+- 선수 비교 도구 (레이더 차트, 바 차트)<br />
+- 경기별 상세 통계 패널 (xG, 슈팅맵, 패스맵)<br />
+- 히트맵 시각화 (선수별/팀별)<br />
+- 시즌별 통계 트렌드 라인 차트<br />
+- 필터/정렬 컨트롤 (대회, 기간, 포지션)<br />
+- 포메이션 에디터/뷰어<br />
+- 이적 시장 가치 그래프</p>
+<p><strong>차별화 포인트:</strong> Sofascore + Transfermarkt의 강점을 결합한 한국어 기반 데이터 플랫폼. 한국 축구 맥락에 최적화.</p>
+<p><strong>KPI:</strong><br />
+- 데이터 탐색 페이지 WAU(주간 활성 이용자) 10만+<br />
+- 선수 비교 도구 사용 횟수 주간 50만+<br />
+- Sofascore 대비 한국 이용자 선호도 역전 (12개월 내)</p>
+<p><strong>리스크:</strong> 타깃 이용자 규모 한정(하이퍼+데이터 = 25%). 모바일에서 복잡한 인터랙션 사용성 저하 가능. 맥락 없는 숫자 나열은 반드시 회피.</p>
+<h3 id="85-d-ai-ai-curation">8.5 유형 D -- "AI 큐레이션형" (AI Curation)</h3>
+<p><strong>목표:</strong> AI가 이용자 맥락(관심 팀, 시간, 대회 상황)을 파악하여 최적의 정보를 능동적으로 큐레이션한다.</p>
+<p><strong>핵심 설계 원칙:</strong><br />
+1. <strong>맥락 인식</strong>: 이용자의 검색 시점, 관심 팀, 과거 행동 기반 정보 우선순위 자동 조정<br />
+2. <strong>자연어 인터페이스</strong>: "경기 어떻게 됐어?", "손흥민 오늘 평점은?" 같은 자연어 질의 지원<br />
+3. <strong>선제적 정보 제공</strong>: 이용자가 검색하기 전에 관련 정보를 먼저 노출</p>
+<p><strong>주요 타깃:</strong> 라이트 팬(1차) + 코어 팬(2차). 이용 맥락: 경기 결과 궁금할 때, 출근길 요약, 대회 기간 일상.</p>
+<p><strong>핵심 화면:</strong><br />
+- AI 경기 요약 카드 (3~5문장 핵심 요약)<br />
+- "더 자세히" 확장 옵션 (요약 → 상세 통계로 전환)<br />
+- 자연어 검색 입력 필드<br />
+- 맞춤 추천 콘텐츠 블록 (관련 뉴스, 다음 경기 등)<br />
+- 중계 채널 자동 안내<br />
+- 개인화 알림 설정 위젯</p>
+<p><strong>차별화 포인트:</strong> HyperClova X 기술력 활용. "물어보면 답하는" 스포츠 AI 인터페이스. 시장에 경쟁사 없음 (Blue Ocean).</p>
+<p><strong>KPI:</strong><br />
+- AI 요약 이용률 (검색 대비) 30%<br />
+- 자연어 질의 일간 사용 횟수 100만+<br />
+- 라이트 팬 재방문율 +25%</p>
+<p><strong>리스크:</strong> AI 요약의 정확도 검증 필수 (환각 위험). 개인화를 위한 과도한 초기 설정 요구 회피. AI 답변에 정보원(출처) 반드시 명시.</p>
+<h3 id="86-e-ai-ai-proactive-mode">8.6 유형 E -- "AI 능동 대응형" (AI Proactive Mode)</h3>
+<p><strong>목표:</strong> 경기 전후 맥락에 따라 AI가 5단계 상태를 자동 전환하며, 각 상태에 최적화된 정보와 경험을 능동적으로 제공하는 혁신적 UX를 구현한다.</p>
+<p><strong>핵심 설계 원칙:</strong><br />
+1. <strong>상태 인식 자동 전환</strong>: 경기 일정, 실시간 상황, 시간 흐름에 따라 UI/콘텐츠가 자동 전환<br />
+2. <strong>AI 능동성</strong>: 이용자가 요청하기 전에 AI가 먼저 정보를 준비하고 제시<br />
+3. <strong>피로도 관리</strong>: 비경기 기간에는 조용히, 경기 기간에는 활발하게 -- 상황에 맞는 정보 밀도 조절</p>
+<p><strong>주요 타깃:</strong> 전체 세그먼트 (상태별로 다른 세그먼트에 최적화). 이용 맥락: 대표팀 경기가 있는 주 전체 (경기 전~후까지).</p>
+<h4 id="5_1">5단계 상태 전환 상세</h4>
+<pre><code>[Quiet Mode] → [Build-up Mode] → [Live Mode] → [Burst Mode] → [Recap Mode]
+    ↑                                                               |
+    └───────────────── (비시즌/다음 경기까지) ────────────────────────┘
+</code></pre>
+<p><strong>Stage 1: Quiet Mode (평상시/비시즌)</strong></p>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>트리거 조건</strong></td>
+<td>다음 경기까지 7일 이상</td>
+</tr>
+<tr>
+<td><strong>UI 변화</strong></td>
+<td>미니멀 카드. FIFA 랭킹 + 다음 경기 일정 + 최근 결과만 표시</td>
+</tr>
+<tr>
+<td><strong>AI 역할</strong></td>
+<td>이적/소환 뉴스 발생 시에만 알림 생성. "다음 경기까지 D-30" 카운트다운. 관심 선수의 클럽 실적 주간 업데이트.</td>
+</tr>
+<tr>
+<td><strong>정보 밀도</strong></td>
+<td>낮음 (이용자 피로도 최소화)</td>
+</tr>
+<tr>
+<td><strong>대상 세그먼트</strong></td>
+<td>라이트~코어 팬</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Stage 2: Build-up Mode (경기 전 D-3~킥오프)</strong></p>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>트리거 조건</strong></td>
+<td>다음 경기까지 3일 이내 또는 소환 명단 발표 시</td>
+</tr>
+<tr>
+<td><strong>UI 변화</strong></td>
+<td>카드 확장. 예상 라인업/포메이션, 상대팀 분석, 주요 선수 컨디션 표시</td>
+</tr>
+<tr>
+<td><strong>AI 역할</strong></td>
+<td>AI 경기 프리뷰 자동 생성 (상대팀 최근 전적, 주요 매치업 분석). 예상 라인업 AI 예측. 역대 상대 전적 자동 요약. "이 경기에서 주목할 포인트 3가지" 생성.</td>
+</tr>
+<tr>
+<td><strong>정보 밀도</strong></td>
+<td>중간 (관심 고조)</td>
+</tr>
+<tr>
+<td><strong>대상 세그먼트</strong></td>
+<td>코어+하이퍼 팬 중심</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Stage 3: Live Mode (킥오프~경기 종료)</strong></p>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>트리거 조건</strong></td>
+<td>킥오프 시점 (경기 시작 데이터 수신)</td>
+</tr>
+<tr>
+<td><strong>UI 변화</strong></td>
+<td>풀스크린 라이브 대시보드. 실시간 스코어/타임라인/통계 자동 업데이트</td>
+</tr>
+<tr>
+<td><strong>AI 역할</strong></td>
+<td>실시간 경기 상황 텍스트 해석 (예: "한국이 후반 들어 점유율을 회복하며 공세를 이어가고 있다"). 주요 이벤트(골/카드/교체) 즉각 맥락 분석. 하프타임 AI 분석 요약 자동 생성. 선수 평점 실시간 업데이트 + 설명.</td>
+</tr>
+<tr>
+<td><strong>정보 밀도</strong></td>
+<td>높음 (최대 실시간 정보)</td>
+</tr>
+<tr>
+<td><strong>대상 세그먼트</strong></td>
+<td>전체 (세컨드 스크린)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Stage 4: Burst Mode (경기 종료 직후~2시간)</strong></p>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>트리거 조건</strong></td>
+<td>경기 종료 휘슬 (최종 결과 확정)</td>
+</tr>
+<tr>
+<td><strong>UI 변화</strong></td>
+<td>결과 카드 전면 표시 + 하이라이트/통계/반응 종합</td>
+</tr>
+<tr>
+<td><strong>AI 역할</strong></td>
+<td>경기 종합 AI 요약 즉시 생성 (300자 요약 + 상세 분석). MOTM (Man of the Match) AI 선정 + 근거. 핵심 통계 인포그래픽 자동 생성. 숏폼 하이라이트 클립 자동 추천. "이 경기가 월드컵 예선에 미치는 영향" 분석. 커뮤니티 반응 요약 (오픈톡/뉴스 댓글).</td>
+</tr>
+<tr>
+<td><strong>정보 밀도</strong></td>
+<td>매우 높음 (결과 확인 수요 폭발)</td>
+</tr>
+<tr>
+<td><strong>대상 세그먼트</strong></td>
+<td>전체 (특히 경기를 놓친 라이트 팬)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Stage 5: Recap Mode (경기 후 2시간~다음 경기 전)</strong></p>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>트리거 조건</strong></td>
+<td>경기 종료 후 2시간 경과</td>
+</tr>
+<tr>
+<td><strong>UI 변화</strong></td>
+<td>카드 점진적 축소. 심층 분석 콘텐츠로 전환</td>
+</tr>
+<tr>
+<td><strong>AI 역할</strong></td>
+<td>상세 전술 분석 리포트 생성. 선수별 심층 평가 (향후 포지션 경쟁 분석). 다음 경기 영향도 분석. "이번 경기에서 배운 것" 에디토리얼 콘텐츠 추천. 점진적으로 Quiet Mode로 복귀.</td>
+</tr>
+<tr>
+<td><strong>정보 밀도</strong></td>
+<td>중간 → 낮음 (점진적 감소)</td>
+</tr>
+<tr>
+<td><strong>대상 세그먼트</strong></td>
+<td>코어+하이퍼 팬</td>
+</tr>
+</tbody>
+</table>
+<p><strong>핵심 화면:</strong><br />
+- 상태 인디케이터 (현재 어떤 모드인지 시각적 표시)<br />
+- 모드별 적응형 레이아웃<br />
+- AI 생성 콘텐츠 표시 (AI 마크)<br />
+- "알림 강도 조절" 슬라이더 (이용자 피로도 관리)<br />
+- 중계 채널 원클릭 연결 (Live Mode)<br />
+- 모든 5단계에서 팀 전환 내비게이션</p>
+<p><strong>차별화 포인트:</strong> 시장에 완전히 새로운 개념. 유형 A~D의 장점을 상태별로 선택 적용하는 메타 UX. 2026 월드컵이라는 시간적 목표와 완벽하게 정렬.</p>
+<p><strong>KPI:</strong><br />
+- 경기 주간 DAU(일간 활성 이용자) 전체 +40%<br />
+- AI 생성 콘텐츠 조회율 50%+<br />
+- Build-up → Live → Burst 모드 전환 시 이용자 잔존율 70%+<br />
+- 이용자 피로도 설문 만족도 4.0/5.0 이상<br />
+- 2026 월드컵 기간 경쟁 서비스 대비 이용 시간 1위</p>
+<p><strong>리스크 및 고려사항:</strong><br />
+- AI 요약의 정확도/환각 문제 → <strong>팩트체크 파이프라인 필수</strong><br />
+- 실시간 데이터 지연 시 상태 전환 오작동 → <strong>폴백 로직 설계</strong><br />
+- 이용자별 알림 피로도 차이 → <strong>강도 조절 옵션 필수</strong><br />
+- 개발 복잡도 높음 → <strong>단계적 출시</strong> (Live Mode → Burst → Build-up → Recap → Quiet 순)<br />
+- AI 생성 콘텐츠의 출처/근거 미표시 금지<br />
+- 상태 전환 시 컨텍스트 소실 방지 (이전 모드 정보 접근 유지)<br />
+- 모든 세그먼트에 동일한 정보 밀도 적용 금지</p>
+<h3 id="87">8.7 유형별 비교 요약</h3>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>A형 (정보 허브)</th>
+<th>B형 (라이브 퍼스트)</th>
+<th>C형 (데이터 탐색)</th>
+<th>D형 (AI 큐레이션)</th>
+<th>E형 (AI 능동 대응)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>핵심 가치</strong></td>
+<td>정보 완결성</td>
+<td>실시간 경험</td>
+<td>데이터 자유도</td>
+<td>AI 맞춤 정보</td>
+<td>상태 적응형 AI</td>
+</tr>
+<tr>
+<td><strong>주 타깃</strong></td>
+<td>라이트+코어</td>
+<td>코어+하이퍼</td>
+<td>하이퍼+데이터</td>
+<td>라이트+코어</td>
+<td>전체 세그먼트</td>
+</tr>
+<tr>
+<td><strong>해결 Gap</strong></td>
+<td>정보 부재</td>
+<td>실시간 열위</td>
+<td>고급 데이터 부재</td>
+<td>정보 접근 장벽</td>
+<td>전체 Gap + 기회</td>
+</tr>
+<tr>
+<td><strong>구현 난이도</strong></td>
+<td>낮음</td>
+<td>중간</td>
+<td>중간~높음</td>
+<td>높음</td>
+<td>매우 높음</td>
+</tr>
+<tr>
+<td><strong>혁신 수준</strong></td>
+<td>점진적 개선</td>
+<td>경쟁사 따라잡기</td>
+<td>전문 서비스 도전</td>
+<td>AI 차별화</td>
+<td><strong>시장 혁신</strong></td>
+</tr>
+<tr>
+<td><strong>리스크</strong></td>
+<td>차별화 부족</td>
+<td>데이터 인프라</td>
+<td>이용자 규모 한정</td>
+<td>AI 정확도</td>
+<td>복잡도/정확도</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="9">9. 구현 로드맵 요약</h2>
+<h3 id="_6">의존 관계</h3>
+<pre><code>[데이터 파트너십 확보] ──→ [선수 통계] ──→ [선수 평점]
+       |                                      |
+       └──→ [경기 상세 통계] ──→ [히트맵/패스맵]
+       |                          |
+       └──→ [실시간 데이터 파이프라인] ──→ [어택 모멘텀]
+                                           |
+                                           └──→ [AI 경기 요약]
+                                           |
+                                           └──→ [AI 능동 대응]
+
+[팀 전환 내비게이션] ← 독립적, 즉시 착수 가능
+[중계 채널 통합] ← 독립적, 즉시 착수 가능
+[원카드 UX 개선] ← 독립적, 즉시 착수 가능
+</code></pre>
+<h3 id="_7">단계별 로드맵</h3>
+<table>
+<thead>
+<tr>
+<th>단계</th>
+<th>기간</th>
+<th>핵심 산출물</th>
+<th>의존 관계</th>
+<th>예상 임팩트</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Phase 1 (P0)</strong></td>
+<td>0~3개월</td>
+<td>팀 전환 내비게이션, 원카드 UX 개선, 중계 채널 통합 안내, 라이브 타임라인 강화</td>
+<td>독립적, 즉시 착수</td>
+<td>라이트+코어 팬 경험 즉시 개선. 외부 이탈률 15% 감소 (추정)</td>
+</tr>
+<tr>
+<td><strong>Phase 2 (P0~P1)</strong></td>
+<td>1~4개월</td>
+<td><strong>Opta/Stats Perform 데이터 파트너십 계약</strong></td>
+<td>Phase 3~4 전제 조건</td>
+<td>후속 모든 데이터 기능의 기반</td>
+</tr>
+<tr>
+<td><strong>Phase 3 (P1)</strong></td>
+<td>3~6개월</td>
+<td>선수 상세 통계, 실시간 선수 평점, AI 경기 요약, 히트맵/패스맵, 어택 모멘텀, 연령별 대표팀 강화</td>
+<td>데이터 파트너십</td>
+<td>코어+하이퍼 팬 회수. Sofascore 대비 격차 해소</td>
+</tr>
+<tr>
+<td><strong>Phase 4 (P2)</strong></td>
+<td>6~12개월</td>
+<td>전술 시각화, 선수 비교 도구, 숏폼 하이라이트, 개인화 대시보드, AI 능동 대응 프로토타입</td>
+<td>Phase 3 인프라</td>
+<td>하이퍼+데이터 세그먼트 확보. AI 차별화</td>
+</tr>
+<tr>
+<td><strong>Phase 5 (P3)</strong></td>
+<td>12개월+</td>
+<td>고급 메트릭, 데이터 API, AI 전술 시뮬레이션, 역대 아카이브</td>
+<td>Phase 4 완료</td>
+<td>전문 서비스 수준. 2026 월드컵 대비 완성</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_8">팀 전환 내비게이션 구현 우선순위 (독립 트랙)</h3>
+<ol>
+<li><strong>Phase 1-1 (P0)</strong>: 통합검색 스포츠 카드에 팀 전환 칩 추가</li>
+<li><strong>Phase 1-2 (P0)</strong>: 네이버 스포츠 대표팀 페이지에 고정 탭 바 추가</li>
+<li><strong>Phase 1-3 (P1)</strong>: 맥락 보존 로직 구현 (탭 전환 시 정보 유형 유지)</li>
+<li><strong>Phase 1-4 (P1)</strong>: 대회 연계 컨텍스트 자동 인식/노출</li>
+<li><strong>Phase 1-5 (P2)</strong>: 반응형 최적화 + 접근성 강화</li>
+</ol>
+<hr />
+<h2 id="10">10. 결론 및 다음 단계</h2>
+<h3 id="_9">결론</h3>
+<p>네이버 축구 국가대표팀 검색 서비스는 <strong>커뮤니티(오픈톡), 뉴스/미디어 통합, 한국어 서비스</strong>라는 대체 불가능한 강점을 보유하고 있으나, <strong>데이터 깊이(성숙도 20%), 실시간 분석(성숙도 17%), AI/자동화(성숙도 0%), 내비게이션(성숙도 0%)</strong>에서 심각한 공백을 보이고 있다.</p>
+<p>이 공백은 코어+하이퍼+데이터 구독자(60%)의 Sofascore/FotMob 이탈, 10~20대의 유튜브/틱톡 First Touch 상실이라는 실질적 이용자 유출로 이어지고 있으며, 2026 월드컵이라는 시간적 목표를 고려하면 <strong>지금이 전략적 투자의 최적 시점</strong>이다.</p>
+<p>3대 전략 축(정보 깊이/실시간/개인화)에 기반한 체계적 개선과, 5가지 시안 유형(정보 허브/라이브 퍼스트/데이터 탐색/AI 큐레이션/AI 능동 대응)의 선택적 조합을 통해, 한국어 기반 축구 데이터 서비스의 1위 포지션을 확보할 수 있다.</p>
+<p>특히 <strong>AI 능동 대응(유형 E)</strong>의 5단계 상태 전환 모델은 시장에 존재하지 않는 완전히 새로운 개념으로, 네이버가 HyperClova X 기술력을 활용해 선점할 수 있는 차별화 기회이다.</p>
+<h3 id="_10">다음 단계</h3>
+<table>
+<thead>
+<tr>
+<th>순서</th>
+<th>액션 항목</th>
+<th>담당</th>
+<th>기한</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Opta/Stats Perform 데이터 파트너십 협의 착수</strong></td>
+<td>사업개발</td>
+<td>즉시</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>팀 전환 내비게이션 + 원카드 UX 개선 기획/디자인</strong></td>
+<td>UX/프로덕트</td>
+<td>2주 내</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>중계 채널 통합 안내 데이터 수급 체계 구축</strong></td>
+<td>콘텐츠 운영</td>
+<td>2주 내</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>시안 유형 A~E 프로토타입 제작 및 이용자 테스트</strong></td>
+<td>UX/디자인</td>
+<td>4주 내</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>AI 경기 요약 PoC (HyperClova X 기반)</strong></td>
+<td>AI Lab</td>
+<td>4주 내</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>P0 항목 개발 착수</strong></td>
+<td>개발</td>
+<td>Phase 1 기획 완료 후</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>2026 월드컵 대비 전체 로드맵 확정</strong></td>
+<td>PM</td>
+<td>6주 내</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<p><strong>작성 기준일:</strong> 2026-04-01<br />
+<strong>출처 총괄:</strong> 네이버 서비스 직접 관찰, Sofascore/구글/ESPN/FIFA/Transfermarkt 등 경쟁사 직접 관찰 및 공식 문서, 나무위키, 에펨코리아/네이버 카페 커뮤니티 반응, 오픈서베이/메조미디어 리포트, 파이낸셜뉴스 보도. 직접 검증 불가 수치는 (추정) 표기.</p>
+    </div>
+
+    <div class="report-footer">
+      <div>© 2026 Naver Corp. Internal Use Only</div>
+      <div>출처: 네이버 서비스 직접 관찰, Sofascore/Google/ESPN/FIFA/Transfermarkt 공식 문서, 커뮤니티 반응 종합</div>
+    </div>
+  </div>
+</div>
+    </div>
+  </div>
+</div>
+
+<!-- MOCKUPS PAGE -->
+<div class="page-wrap" id="page-mockups">
+  <div class="mockups-wrap">
+    <div style="background:#fff;border-bottom:1px solid #E9E9EC;padding:52px 24px 44px;text-align:center;">
+      <div style="display:inline-flex;align-items:center;gap:6px;background:#E8F9EF;color:#03C75A;font-size:11px;font-weight:700;padding:4px 12px;border-radius:20px;margin-bottom:20px;">⚽ 네이버 스포츠 검색 개선 프로젝트</div>
+      <h1 style="font-size:clamp(22px,4vw,44px);font-weight:900;line-height:1.25;margin-bottom:12px;color:#1C1C1C;">축구 국가대표팀 검색 <em style="color:#03C75A;font-style:normal;">5가지 개선 시안</em></h1>
+      <p style="font-size:15px;color:#737373;line-height:1.8;max-width:520px;margin:0 auto 24px;">네이버 스포츠 디자인 시스템 기반 · 남자·여자·U-23·U-20 대표팀 통합</p>
+      <div style="display:flex;gap:20px;justify-content:center;flex-wrap:wrap;margin-bottom:24px;">
+        <div style="font-size:12px;color:#8C8C8C;display:flex;flex-direction:column;align-items:center;gap:2px;"><strong style="font-size:18px;font-weight:700;color:#1C1C1C;">5</strong>개 대표팀</div>
+        <div style="font-size:12px;color:#8C8C8C;display:flex;flex-direction:column;align-items:center;gap:2px;"><strong style="font-size:18px;font-weight:700;color:#1C1C1C;">5</strong>가지 시안</div>
+        <div style="font-size:12px;color:#8C8C8C;display:flex;flex-direction:column;align-items:center;gap:2px;"><strong style="font-size:18px;font-weight:700;color:#1C1C1C;">4</strong>개 세그먼트</div>
+        <div style="font-size:12px;color:#8C8C8C;display:flex;flex-direction:column;align-items:center;gap:2px;"><strong style="font-size:18px;font-weight:700;color:#1C1C1C;">AI</strong>능동 포함</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">
+        <a href="#common" style="font-size:12px;font-weight:600;color:#737373;background:#F0F0F3;padding:5px 14px;border-radius:16px;text-decoration:none;">공통 요소</a>
+        <a href="#typeA" style="font-size:12px;font-weight:600;color:#737373;background:#F0F0F3;padding:5px 14px;border-radius:16px;text-decoration:none;">유형 A</a>
+        <a href="#typeB" style="font-size:12px;font-weight:600;color:#737373;background:#F0F0F3;padding:5px 14px;border-radius:16px;text-decoration:none;">유형 B</a>
+        <a href="#typeC" style="font-size:12px;font-weight:600;color:#737373;background:#F0F0F3;padding:5px 14px;border-radius:16px;text-decoration:none;">유형 C</a>
+        <a href="#typeD" style="font-size:12px;font-weight:600;color:#737373;background:#F0F0F3;padding:5px 14px;border-radius:16px;text-decoration:none;">유형 D</a>
+        <a href="#typeE" style="font-size:12px;font-weight:600;color:#737373;background:#F0F0F3;padding:5px 14px;border-radius:16px;text-decoration:none;">유형 E</a>
+        <a href="#matrix" style="font-size:12px;font-weight:600;color:#737373;background:#F0F0F3;padding:5px 14px;border-radius:16px;text-decoration:none;">비교표</a>
+      </div>
+    </div>
+    <section class="section white" id="common">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag">공통 디자인 시스템</div>
+      <h2>네이버 스포츠 UI 기반 공통 요소</h2>
+      <p class="desc">모든 시안에 일관되게 적용되는 디자인 토큰, 컴포넌트, 내비게이션 원칙입니다.</p>
+    </div>
+
+    <div class="common-grid">
+      <!-- 색상 -->
+      <div class="common-box">
+        <h4>색상 시스템</h4>
+        <div class="color-swatches">
+          <div class="swatch"><div class="sw-box" style="background:#03C75A"></div><span class="sw-label">Primary<br>#03C75A</span></div>
+          <div class="swatch"><div class="sw-box" style="background:#1C1C1C"></div><span class="sw-label">Text-1<br>#1C1C1C</span></div>
+          <div class="swatch"><div class="sw-box" style="background:#737373"></div><span class="sw-label">Text-3<br>#737373</span></div>
+          <div class="swatch"><div class="sw-box" style="background:#F7F7F9; border:1px solid #E9E9EC"></div><span class="sw-label">BG-1<br>#F7F7F9</span></div>
+          <div class="swatch"><div class="sw-box" style="background:#E9E9EC"></div><span class="sw-label">Border<br>#E9E9EC</span></div>
+          <div class="swatch"><div class="sw-box" style="background:#1878FF"></div><span class="sw-label">Blue<br>#1878FF</span></div>
+          <div class="swatch"><div class="sw-box" style="background:#FC4C4E"></div><span class="sw-label">Red<br>#FC4C4E</span></div>
+          <div class="swatch"><div class="sw-box" style="background:#FCC029"></div><span class="sw-label">Yellow<br>#FCC029</span></div>
+        </div>
+      </div>
+
+      <!-- 타이포 -->
+      <div class="common-box">
+        <h4>타이포그래피</h4>
+        <div class="font-sample" style="font-size:18px;font-weight:900;margin-bottom:6px">대한민국 축구 대표팀</div>
+        <div class="font-sample" style="font-size:15px;font-weight:700;margin-bottom:4px">경기 일정 및 결과</div>
+        <div class="font-sample" style="font-size:13px;margin-bottom:4px">선수단 현황, 전술 분석 정보</div>
+        <div class="font-sample"><small>Apple SD Gothic Neo / Noto Sans KR · 12~18px · 행간 1.6</small></div>
+      </div>
+
+      <!-- 팀 내비게이션 -->
+      <div class="common-box">
+        <h4>팀 전환 내비게이션</h4>
+        <p style="font-size:11px;color:var(--text-4);margin-bottom:10px">5개 대표팀 공통 상단 칩 UI — 가로 스크롤</p>
+        <div class="nav-spec">
+          <div class="nc on">🇰🇷 A남</div>
+          <div class="nc">🇰🇷 A여</div>
+          <div class="nc">U-23</div>
+          <div class="nc">U-20남</div>
+          <div class="nc">U-20여</div>
+        </div>
+        <ul class="feature-list" style="margin-top:10px">
+          <li>선택 팀 상태는 세션 유지</li>
+          <li>팀 전환 시 컨텍스트 유지(현재 탭 유지)</li>
+          <li>U-20·U-23은 대회 기간 강조 표시</li>
+        </ul>
+      </div>
+
+      <!-- 버튼 -->
+      <div class="common-box">
+        <h4>버튼 가이드</h4>
+        <div class="btn-row">
+          <div class="btn-demo btn-primary">대표팀 구독하기</div>
+          <div class="btn-demo btn-secondary">경기 일정 전체 보기</div>
+          <div class="btn-demo btn-ghost">AI 분석 더 보기</div>
+        </div>
+      </div>
+
+      <!-- 아이콘 -->
+      <div class="common-box">
+        <h4>기능 아이콘</h4>
+        <div class="icon-row">
+          <div class="icon-demo"><div class="ico">⚽</div><div class="ico-label">경기</div></div>
+          <div class="icon-demo"><div class="ico">👤</div><div class="ico-label">선수</div></div>
+          <div class="icon-demo"><div class="ico">📊</div><div class="ico-label">통계</div></div>
+          <div class="icon-demo"><div class="ico">🔔</div><div class="ico-label">알림</div></div>
+          <div class="icon-demo"><div class="ico">🤖</div><div class="ico-label">AI</div></div>
+          <div class="icon-demo"><div class="ico">📰</div><div class="ico-label">뉴스</div></div>
+        </div>
+      </div>
+
+      <!-- 검색창 -->
+      <div class="common-box">
+        <h4>검색 헤더 컴포넌트</h4>
+        <div style="background:var(--nv-green);border-radius:6px;padding:8px 10px;display:flex;align-items:center;gap:8px">
+          <div style="font-size:13px;font-weight:900;color:#fff;letter-spacing:.5px">N</div>
+          <div style="flex:1;background:#fff;border-radius:4px;padding:5px 10px;font-size:11px;color:var(--text-3);display:flex;align-items:center;gap:6px">
+            <span style="flex:1">대한민국 축구 대표팀</span>
+            <span>🎤</span>
+          </div>
+          <span style="color:rgba(255,255,255,.8);font-size:18px">☰</span>
+        </div>
+        <p style="font-size:10px;color:var(--text-4);margin-top:8px">Naver Green #03C75A 배경 · 흰색 검색창 · 우측 햄버거 메뉴</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ TYPE A ══════════════════ -->
+<section class="section" id="typeA">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag">유형 A</div>
+      <h2>정보 허브형 — 완전한 정보 통합</h2>
+      <p class="desc">현재 네이버 검색 UX 패턴을 유지하면서 탭 구조로 정보 밀도를 높인 안전한 개선안입니다.</p>
+    </div>
+
+    <div class="mockup-row">
+      <div class="phone-col">
+        <div class="phone">
+          <div class="phone-status">
+            <span>9:41</span>
+            <span style="width:80px;height:12px;background:#111;border-radius:8px;display:block;margin:0 auto;position:relative;z-index:1"></span>
+            <span>📶🔋</span>
+          </div>
+          <div class="phone-screen">
+            <!-- header -->
+            <div class="nv-header">
+              <div class="nv-logo-w">
+                <svg width="16" height="16" viewBox="0 0 20 20"><text x="0" y="16" font-family="sans-serif" font-size="16" font-weight="900" fill="white">N</text></svg>
+              </div>
+              <div class="nv-search-box">
+                <span class="q">대한민국 축구 대표팀</span>
+                <span class="mic">🎤</span>
+              </div>
+              <span class="more">☰</span>
+            </div>
+            <!-- team chips -->
+            <div class="team-scroll">
+              <div class="tc on">🇰🇷 A남자</div>
+              <div class="tc">🇰🇷 A여자</div>
+              <div class="tc">U-23남</div>
+              <div class="tc">U-20남</div>
+              <div class="tc">U-20여</div>
+            </div>
+            <!-- match result -->
+            <div class="card">
+              <div class="card-head"><span class="title">최근 경기</span><span class="more-link">더보기 ›</span></div>
+              <div class="match-wrap">
+                <div class="match-row">
+                  <div class="mt"><div class="flag">🇰🇷</div><div class="mt-name">대한민국</div></div>
+                  <div class="sc">
+                    <div class="sc-num">3 : 1</div>
+                    <div class="sc-badge w">승</div>
+                    <div class="sc-info">AFC 아시안컵 예선</div>
+                    <div class="sc-info">2025.03.25</div>
+                  </div>
+                  <div class="mt"><div class="flag">🇯🇵</div><div class="mt-name">일본</div></div>
+                </div>
+              </div>
+            </div>
+            <!-- tabs -->
+            <div class="tabs" id="tabs-a">
+              <div class="tb on" onclick="switchTab('a','squad')">선수단</div>
+              <div class="tb" onclick="switchTab('a','schedule')">일정</div>
+              <div class="tb" onclick="switchTab('a','news')">뉴스</div>
+              <div class="tb" onclick="switchTab('a','stats')">통계</div>
+            </div>
+            <!-- squad tab -->
+            <div class="tc-pane on" id="a-squad">
+              <div class="section-strip"><span class="strip-title">공격</span></div>
+              <div class="player">
+                <div class="p-rank">9</div>
+                <div class="p-avatar">손</div>
+                <div class="p-info">
+                  <div class="p-name">손흥민</div>
+                  <div class="p-sub">FW · 토트넘 홋스퍼</div>
+                </div>
+                <div class="p-stat">12골</div>
+                <div class="p-rating rh">8.4</div>
+              </div>
+              <div class="player">
+                <div class="p-rank">7</div>
+                <div class="p-avatar" style="background:#1A4D7A">황</div>
+                <div class="p-info">
+                  <div class="p-name">황희찬</div>
+                  <div class="p-sub">FW · 울버햄프턴</div>
+                </div>
+                <div class="p-stat">8골</div>
+                <div class="p-rating rh">7.8</div>
+              </div>
+              <div class="section-strip"><span class="strip-title">미드필더</span></div>
+              <div class="player">
+                <div class="p-rank">6</div>
+                <div class="p-avatar" style="background:#3A1A7A">이</div>
+                <div class="p-info">
+                  <div class="p-name">이강인</div>
+                  <div class="p-sub">MF · 파리 생제르맹</div>
+                </div>
+                <div class="p-stat">6도움</div>
+                <div class="p-rating rm">7.5</div>
+              </div>
+              <div class="player">
+                <div class="p-rank">14</div>
+                <div class="p-avatar" style="background:#1A7A4D">박</div>
+                <div class="p-info">
+                  <div class="p-name">박용우</div>
+                  <div class="p-sub">MF · 알 힐랄</div>
+                </div>
+                <div class="p-stat">3도움</div>
+                <div class="p-rating rm">7.2</div>
+              </div>
+            </div>
+            <!-- schedule tab (hidden) -->
+            <div class="tc-pane" id="a-schedule">
+              <div class="sched">
+                <div class="sched-date">2025.06.05 (목) 20:00 KST</div>
+                <div class="sched-match">
+                  <span class="sched-team">🇰🇷 대한민국</span>
+                  <span class="sched-vs">vs</span>
+                  <span class="sched-team">🇮🇶 이라크</span>
+                  <span class="sched-badge">예정</span>
+                </div>
+              </div>
+              <div class="sched">
+                <div class="sched-date">2025.06.10 (화) 20:00 KST</div>
+                <div class="sched-match">
+                  <span class="sched-team">🇰🇷 대한민국</span>
+                  <span class="sched-vs">vs</span>
+                  <span class="sched-team">🇴🇲 오만</span>
+                  <span class="sched-badge">예정</span>
+                </div>
+              </div>
+            </div>
+            <!-- news tab (hidden) -->
+            <div class="tc-pane" id="a-news">
+              <div class="news-item">
+                <div class="news-thumb">⚽</div>
+                <div class="news-info">
+                  <div class="news-title">손흥민, 亞 최다 득점 기록 눈앞… 이번 예선서 경신할까</div>
+                  <div class="news-meta">스포츠서울 · 2시간 전</div>
+                </div>
+              </div>
+              <div class="news-item">
+                <div class="news-thumb">🏆</div>
+                <div class="news-info">
+                  <div class="news-title">홍명보호, 이라크전 명단 발표… 이강인 주장 완장</div>
+                  <div class="news-meta">연합뉴스 · 5시간 전</div>
+                </div>
+              </div>
+            </div>
+            <!-- stats tab (hidden) -->
+            <div class="tc-pane" id="a-stats">
+              <div class="card" style="padding:10px 12px">
+                <div style="font-size:11px;font-weight:700;color:var(--text-3);margin-bottom:8px">2024-25 통산 기록</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center">
+                  <div><div style="font-size:20px;font-weight:900;color:var(--nv-green)">7</div><div style="font-size:9px;color:var(--text-4)">경기</div></div>
+                  <div><div style="font-size:20px;font-weight:900;color:var(--nv-green)">5W</div><div style="font-size:9px;color:var(--text-4)">승리</div></div>
+                  <div><div style="font-size:20px;font-weight:900;color:var(--nv-green)">18</div><div style="font-size:9px;color:var(--text-4)">득점</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="info-col">
+        <div class="type-badge"><span class="dot"></span>유형 A — 정보 허브형</div>
+        <h3>완성형 정보 통합<br>최소 변경 최대 효과</h3>
+        <p class="brief">현재 네이버 검색 UX 패턴을 그대로 유지하면서 탭 구조와 팀 전환 칩을 추가해 정보 접근성을 극대화합니다. 리스크가 가장 낮고 즉시 적용 가능한 안입니다.</p>
+        <div class="tag-list">
+          <span class="tag green">P0 · 즉시 적용</span>
+          <span class="tag">라이트 팬 친화</span>
+          <span class="tag">5개 팀 통합</span>
+          <span class="tag blue">낮은 리스크</span>
+        </div>
+        <div class="detail-grid">
+          <div class="detail-box"><div class="label">목표</div><div class="val">정보 접근성 개선, 팀 전환 마찰 제거</div></div>
+          <div class="detail-box"><div class="label">주요 타깃</div><div class="val">라이트 팬 · 코어 팬 (전체 이용자)</div></div>
+          <div class="detail-box"><div class="label">핵심 화면</div><div class="val">최근 경기 → 탭(선수/일정/뉴스/통계)</div></div>
+          <div class="detail-box"><div class="label">차별화</div><div class="val">5팀 원터치 전환, 탭 구조 정보 허브</div></div>
+        </div>
+        <ul class="feature-list">
+          <li>5개 대표팀 상단 칩 탭으로 원터치 전환</li>
+          <li>최근 경기 결과 + 다음 경기 날짜 즉시 노출</li>
+          <li>선수단·일정·뉴스·통계 4탭 구조</li>
+          <li>팀별 맞춤 데이터 자동 로드</li>
+        </ul>
+        <div class="kpi-row">
+          <div class="kpi-box"><div class="kv">+35%</div><div class="kl">탭 이동률 목표</div></div>
+          <div class="kpi-box"><div class="kv">-40%</div><div class="kl">이탈률 목표</div></div>
+          <div class="kpi-box"><div class="kv">4.2+</div><div class="kl">만족도(5점)</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ TYPE B ══════════════════ -->
+<section class="section alt" id="typeB">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag">유형 B</div>
+      <h2>라이브 퍼스트형 — 실시간 중계 최전선</h2>
+      <p class="desc">경기 중 사용자 경험을 극대화하는 실시간 중심 UI. 경기 전·중·후 3단계 상태 전환으로 최적 UX를 제공합니다.</p>
+    </div>
+
+    <div class="mockup-row reverse">
+      <div class="phone-col">
+        <div class="phone">
+          <div class="phone-status">
+            <span>9:41</span>
+            <span style="width:80px;height:12px;background:#111;border-radius:8px;display:block;margin:0 auto"></span>
+            <span>📶🔋</span>
+          </div>
+          <div class="phone-screen">
+            <div class="nv-header">
+              <div class="nv-logo-w"><svg width="16" height="16" viewBox="0 0 20 20"><text x="0" y="16" font-family="sans-serif" font-size="16" font-weight="900" fill="white">N</text></svg></div>
+              <div class="nv-search-box"><span class="q">대한민국 vs 일본</span><span class="mic">🎤</span></div>
+              <span class="more">☰</span>
+            </div>
+            <div class="team-scroll">
+              <div class="tc on">🇰🇷 A남자</div>
+              <div class="tc">🇰🇷 A여자</div>
+              <div class="tc">U-23남</div>
+              <div class="tc">U-20남</div>
+              <div class="tc">U-20여</div>
+            </div>
+            <!-- live header -->
+            <div class="live-header">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+                <div class="live-pill"><div class="live-dot"></div>LIVE</div>
+                <div style="font-size:10px;color:rgba(255,255,255,.5)">AFC 아시안컵 예선</div>
+              </div>
+              <div class="lh-teams">
+                <div class="lh-team"><div class="lh-flag">🇰🇷</div><div class="lh-name">대한민국</div></div>
+                <div class="sc">
+                  <div class="lh-score">2 : 1</div>
+                  <div class="lh-time">67'</div>
+                </div>
+                <div class="lh-team"><div class="lh-flag">🇯🇵</div><div class="lh-name">일본</div></div>
+              </div>
+            </div>
+            <!-- momentum -->
+            <div class="momentum-bar">
+              <div class="mb-label"><span>🇰🇷 점유율 58%</span><span>42% 🇯🇵</span></div>
+              <div class="mb-track"><div class="mb-fill" style="width:58%"></div></div>
+            </div>
+            <!-- event feed -->
+            <div class="event-feed">
+              <div class="event">
+                <div class="ev-min">67'</div>
+                <div class="ev-icon">⚽</div>
+                <div class="ev-txt"><strong>골!</strong> 손흥민 (대한민국) — 페널티 킥 성공</div>
+              </div>
+              <div class="event">
+                <div class="ev-min">54'</div>
+                <div class="ev-icon">🟨</div>
+                <div class="ev-txt"><strong>경고</strong> Nagatomo (일본)</div>
+              </div>
+              <div class="event">
+                <div class="ev-min">43'</div>
+                <div class="ev-icon">⚽</div>
+                <div class="ev-txt"><strong>골!</strong> 황희찬 (대한민국)</div>
+              </div>
+              <div class="event">
+                <div class="ev-min">38'</div>
+                <div class="ev-icon">⚽</div>
+                <div class="ev-txt"><strong>실점</strong> Minamino (일본)</div>
+              </div>
+              <div class="event">
+                <div class="ev-min">12'</div>
+                <div class="ev-icon">⚽</div>
+                <div class="ev-txt"><strong>선제골!</strong> 손흥민 (대한민국)</div>
+              </div>
+            </div>
+            <!-- after live: quick stats -->
+            <div class="card" style="padding:10px 12px">
+              <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:700;color:var(--text-3);margin-bottom:8px">
+                <span>🇰🇷</span><span>경기 통계</span><span>🇯🇵</span>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:5px">
+                <div style="display:flex;align-items:center;gap:6px;font-size:11px">
+                  <span style="width:28px;text-align:right;font-weight:700">7</span>
+                  <div style="flex:1;height:4px;background:#eee;border-radius:2px;overflow:hidden">
+                    <div style="width:70%;height:100%;background:var(--nv-green);border-radius:2px"></div>
+                  </div>
+                  <span style="width:28px;font-weight:700">3</span>
+                  <span style="font-size:9px;color:var(--text-4);width:40px">유효슈팅</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;font-size:11px">
+                  <span style="width:28px;text-align:right;font-weight:700">5</span>
+                  <div style="flex:1;height:4px;background:#eee;border-radius:2px;overflow:hidden">
+                    <div style="width:55%;height:100%;background:var(--nv-green);border-radius:2px"></div>
+                  </div>
+                  <span style="width:28px;font-weight:700">4</span>
+                  <span style="font-size:9px;color:var(--text-4);width:40px">코너킥</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="info-col">
+        <div class="type-badge"><span class="dot" style="background:var(--nv-red)"></span>유형 B — 라이브 퍼스트형</div>
+        <h3>경기 중 최고의 경험<br>실시간 중계 최전선</h3>
+        <p class="brief">경기 전·중·후 3단계 상태 전환 UI로 상황에 맞는 최적 콘텐츠를 제공합니다. 실시간 스코어, 이벤트 피드, 모멘텀 차트가 핵심입니다.</p>
+        <div class="tag-list">
+          <span class="tag red">라이브 중심</span>
+          <span class="tag">코어 팬 최적화</span>
+          <span class="tag blue">실시간 API 연동</span>
+          <span class="tag">P0 · 단기 우선</span>
+        </div>
+        <div class="detail-grid">
+          <div class="detail-box"><div class="label">경기 전</div><div class="val">예상 라인업, 분위기, 알림 설정</div></div>
+          <div class="detail-box"><div class="label">경기 중</div><div class="val">LIVE 스코어, 이벤트, 점유율</div></div>
+          <div class="detail-box"><div class="label">경기 후</div><div class="val">결과 요약, 평점, 하이라이트 링크</div></div>
+          <div class="detail-box"><div class="label">주요 타깃</div><div class="val">코어 팬 · 하이퍼 팬</div></div>
+        </div>
+        <ul class="feature-list">
+          <li>실시간 스코어 + 경기 시간 1초 주기 갱신</li>
+          <li>골/카드/교체 이벤트 피드 실시간 표시</li>
+          <li>점유율·패스·슈팅 모멘텀 차트</li>
+          <li>경기 상태별 자동 UI 전환 (경기前/中/後)</li>
+          <li>경기 알림 1클릭 설정</li>
+        </ul>
+        <div class="kpi-row">
+          <div class="kpi-box"><div class="kv">+60%</div><div class="kl">경기 중 체류시간</div></div>
+          <div class="kpi-box"><div class="kv">+45%</div><div class="kl">알림 설정률</div></div>
+          <div class="kpi-box"><div class="kv">85%+</div><div class="kl">실시간 만족도</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ TYPE C ══════════════════ -->
+<section class="section white" id="typeC">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag">유형 C</div>
+      <h2>데이터 탐색형 — 하이퍼 팬을 위한 통계 허브</h2>
+      <p class="desc">전술 분석, 선수 비교, 포메이션 시각화 등 심층 데이터를 원하는 하이퍼 팬과 데이터 구독자를 위한 시안입니다.</p>
+    </div>
+
+    <div class="mockup-row">
+      <div class="phone-col">
+        <div class="phone">
+          <div class="phone-status">
+            <span>9:41</span>
+            <span style="width:80px;height:12px;background:#111;border-radius:8px;display:block;margin:0 auto"></span>
+            <span>📶🔋</span>
+          </div>
+          <div class="phone-screen">
+            <div class="nv-header">
+              <div class="nv-logo-w"><svg width="16" height="16" viewBox="0 0 20 20"><text x="0" y="16" font-family="sans-serif" font-size="16" font-weight="900" fill="white">N</text></svg></div>
+              <div class="nv-search-box"><span class="q">대한민국 전술 분석</span><span class="mic">🎤</span></div>
+              <span class="more">☰</span>
+            </div>
+            <div class="team-scroll">
+              <div class="tc on">🇰🇷 A남자</div>
+              <div class="tc">🇰🇷 A여자</div>
+              <div class="tc">U-23남</div>
+              <div class="tc">U-20남</div>
+              <div class="tc">U-20여</div>
+            </div>
+            <!-- data header -->
+            <div class="data-header">
+              <div class="dh-label">대한민국 남자 A대표팀</div>
+              <div class="dh-name">2024-25 시즌 통계</div>
+              <div class="dh-stats">
+                <div class="dh-stat"><div class="dh-val">7</div><div class="dh-lab">경기</div></div>
+                <div class="dh-stat"><div class="dh-val">5W</div><div class="dh-lab">승</div></div>
+                <div class="dh-stat"><div class="dh-val">1D</div><div class="dh-lab">무</div></div>
+                <div class="dh-stat"><div class="dh-val">1L</div><div class="dh-lab">패</div></div>
+                <div class="dh-stat"><div class="dh-val">18</div><div class="dh-lab">득점</div></div>
+              </div>
+            </div>
+            <!-- formation -->
+            <div class="formation-wrap">
+              <div style="font-size:10px;color:rgba(255,255,255,.5);margin-bottom:6px;display:flex;justify-content:space-between"><span>포메이션 4-3-3</span><span>vs 🇯🇵 일본</span></div>
+              <div class="field-lines">
+                <div class="field-center"></div>
+                <div class="field-circle"></div>
+                <!-- GK -->
+                <div class="p-dot" style="left:50%;top:88%">김</div>
+                <!-- DEF -->
+                <div class="p-dot" style="left:18%;top:72%">김민</div>
+                <div class="p-dot" style="left:38%;top:70%">김영</div>
+                <div class="p-dot" style="left:62%;top:70%">이기</div>
+                <div class="p-dot" style="left:82%;top:72%">노</div>
+                <!-- MID -->
+                <div class="p-dot" style="left:25%;top:50%">황인</div>
+                <div class="p-dot" style="left:50%;top:47%">박</div>
+                <div class="p-dot" style="left:75%;top:50%">이강</div>
+                <!-- FWD -->
+                <div class="p-dot" style="left:20%;top:26%">황희</div>
+                <div class="p-dot" style="left:50%;top:20%">손</div>
+                <div class="p-dot" style="left:80%;top:26%">이재</div>
+                <!-- OPP dots -->
+                <div class="p-dot opp-dot" style="left:30%;top:8%">MF</div>
+                <div class="p-dot opp-dot" style="left:50%;top:5%">ST</div>
+                <div class="p-dot opp-dot" style="left:70%;top:8%">MF</div>
+              </div>
+            </div>
+            <!-- stat compare -->
+            <div class="stat-compare">
+              <div class="sc-head">팀 비교 — 대한민국 vs 일본</div>
+              <div class="sc-row">
+                <div class="sc-labels"><span>2.6</span><span>2.0</span></div>
+                <div style="display:flex;gap:2px;height:5px">
+                  <div class="bar-l" style="width:56%"></div>
+                  <div class="bar-r" style="width:44%"></div>
+                </div>
+                <div class="sc-stat-name">경기당 xG</div>
+              </div>
+              <div class="sc-row">
+                <div class="sc-labels"><span>58%</span><span>42%</span></div>
+                <div style="display:flex;gap:2px;height:5px">
+                  <div class="bar-l" style="width:58%"></div>
+                  <div class="bar-r" style="width:42%"></div>
+                </div>
+                <div class="sc-stat-name">평균 점유율</div>
+              </div>
+              <div class="sc-row">
+                <div class="sc-labels"><span>89%</span><span>87%</span></div>
+                <div style="display:flex;gap:2px;height:5px">
+                  <div class="bar-l" style="width:51%"></div>
+                  <div class="bar-r" style="width:49%"></div>
+                </div>
+                <div class="sc-stat-name">패스 성공률</div>
+              </div>
+            </div>
+            <!-- player rankings -->
+            <div class="tabs" id="tabs-c">
+              <div class="tb on" onclick="switchTab('c','top')">TOP 선수</div>
+              <div class="tb" onclick="switchTab('c','compare')">선수 비교</div>
+              <div class="tb" onclick="switchTab('c','heat')">히트맵</div>
+            </div>
+            <div class="tc-pane on" id="c-top">
+              <div class="player">
+                <div class="p-rank">1</div>
+                <div class="p-avatar">손</div>
+                <div class="p-info"><div class="p-name">손흥민</div><div class="p-sub">FW · 평점 8.4</div></div>
+                <div class="p-stat">12G 4A</div>
+                <div class="p-rating rh">8.4</div>
+              </div>
+              <div class="player">
+                <div class="p-rank">2</div>
+                <div class="p-avatar" style="background:#1A4D7A">황</div>
+                <div class="p-info"><div class="p-name">황희찬</div><div class="p-sub">FW · 평점 7.8</div></div>
+                <div class="p-stat">8G 3A</div>
+                <div class="p-rating rh">7.8</div>
+              </div>
+              <div class="player">
+                <div class="p-rank">3</div>
+                <div class="p-avatar" style="background:#3A1A7A">이</div>
+                <div class="p-info"><div class="p-name">이강인</div><div class="p-sub">MF · 평점 7.5</div></div>
+                <div class="p-stat">2G 6A</div>
+                <div class="p-rating rm">7.5</div>
+              </div>
+            </div>
+            <div class="tc-pane" id="c-compare">
+              <div style="padding:12px;font-size:11px;color:var(--text-3)">선수 비교 기능 — 2명 선택 후 스탯 비교 지원</div>
+            </div>
+            <div class="tc-pane" id="c-heat">
+              <div style="padding:12px;font-size:11px;color:var(--text-3)">포지션 히트맵 — 선수별 활동 반경 시각화</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="info-col">
+        <div class="type-badge"><span class="dot" style="background:var(--nv-blue)"></span>유형 C — 데이터 탐색형</div>
+        <h3>하이퍼 팬을 위한<br>심층 데이터 허브</h3>
+        <p class="brief">전술 시각화, 선수 비교, xG·패스 등 심층 통계를 원하는 하이퍼 팬과 데이터 구독자를 위한 시안. Sofascore·Transfermarkt 수준의 데이터를 네이버 내에서 제공합니다.</p>
+        <div class="tag-list">
+          <span class="tag blue">하이퍼 팬</span>
+          <span class="tag">전술 분석</span>
+          <span class="tag">데이터 시각화</span>
+          <span class="tag">P2 · 중기</span>
+        </div>
+        <div class="detail-grid">
+          <div class="detail-box"><div class="label">목표</div><div class="val">심층 데이터 이탈 차단, Sofascore 대체</div></div>
+          <div class="detail-box"><div class="label">주요 타깃</div><div class="val">하이퍼 팬 · 데이터 구독자</div></div>
+          <div class="detail-box"><div class="label">핵심 기능</div><div class="val">포메이션 시각화, xG, 선수 비교</div></div>
+          <div class="detail-box"><div class="label">데이터 소스</div><div class="val">Opta / StatsBomb API 연동</div></div>
+        </div>
+        <ul class="feature-list">
+          <li>실시간 포메이션 시각화 (선수 위치 실측)</li>
+          <li>xG·PPDA·점유율 고급 통계</li>
+          <li>선수 간 스탯 비교 레이더 차트</li>
+          <li>히트맵 및 패스 네트워크 그래프</li>
+          <li>U-20/U-23 유망주 트래킹 대시보드</li>
+        </ul>
+        <div class="kpi-row">
+          <div class="kpi-box"><div class="kv">+80%</div><div class="kl">하이퍼팬 체류시간</div></div>
+          <div class="kpi-box"><div class="kv">-30%</div><div class="kl">외부 이탈률</div></div>
+          <div class="kpi-box"><div class="kv">4.5+</div><div class="kl">데이터 만족도</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ TYPE D ══════════════════ -->
+<section class="section" id="typeD">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag">유형 D</div>
+      <h2>AI 큐레이션형 — 맞춤 요약으로 진입 장벽 제거</h2>
+      <p class="desc">AI가 이용자 수준에 맞는 요약과 가이드를 자동 생성해 축구를 잘 모르는 라이트 팬의 진입 장벽을 낮춥니다.</p>
+    </div>
+
+    <div class="mockup-row reverse">
+      <div class="phone-col">
+        <div class="phone">
+          <div class="phone-status">
+            <span>9:41</span>
+            <span style="width:80px;height:12px;background:#111;border-radius:8px;display:block;margin:0 auto"></span>
+            <span>📶🔋</span>
+          </div>
+          <div class="phone-screen">
+            <div class="nv-header">
+              <div class="nv-logo-w"><svg width="16" height="16" viewBox="0 0 20 20"><text x="0" y="16" font-family="sans-serif" font-size="16" font-weight="900" fill="white">N</text></svg></div>
+              <div class="nv-search-box"><span class="q">대한민국 축구 U-20</span><span class="mic">🎤</span></div>
+              <span class="more">☰</span>
+            </div>
+            <div class="team-scroll">
+              <div class="tc">🇰🇷 A남자</div>
+              <div class="tc">🇰🇷 A여자</div>
+              <div class="tc">U-23남</div>
+              <div class="tc on" style="background:#1878FF;border-color:#1878FF">U-20남 🔥</div>
+              <div class="tc">U-20여</div>
+            </div>
+            <!-- AI summary card -->
+            <div class="ai-card">
+              <div class="ai-head">
+                <div class="ai-chip">🤖 AI 요약</div>
+                <div style="font-size:9px;color:var(--text-4)">방금 업데이트</div>
+              </div>
+              <div class="ai-title">U-20 월드컵 16강 진출 — 지금 이 팀이 화제인 이유</div>
+              <div class="ai-body">
+                <span class="ai-kw">이승원(20)·정상빈(19)</span>이 이끄는 U-20 대표팀이 조별리그 3전 전승으로 16강에 진출했습니다.
+                특히 <span class="ai-kw">이승원의 2골 1도움</span>은 국내외 스카우트의 시선을 집중시키고 있습니다.
+              </div>
+              <div class="ai-highlight">
+                <div class="ai-hl-item"><div class="ai-hl-val">3전 3승</div><div class="ai-hl-lab">조별리그</div></div>
+                <div class="ai-hl-item"><div class="ai-hl-val">8골 2실점</div><div class="ai-hl-lab">득실 현황</div></div>
+                <div class="ai-hl-item"><div class="ai-hl-val">16강 상대</div><div class="ai-hl-lab">🇺🇸 미국</div></div>
+              </div>
+            </div>
+            <!-- match card -->
+            <div class="card">
+              <div class="card-head"><span class="title">다음 경기</span><span class="more-link">알림 설정</span></div>
+              <div class="match-wrap">
+                <div class="match-row">
+                  <div class="mt"><div class="flag">🇰🇷</div><div class="mt-name">U-20 한국</div></div>
+                  <div class="sc">
+                    <div class="sc-num" style="font-size:18px;letter-spacing:2px">vs</div>
+                    <div class="sc-info">6.18 20:00 KST</div>
+                    <div class="sc-info">FIFA U-20 WC 16강</div>
+                  </div>
+                  <div class="mt"><div class="flag">🇺🇸</div><div class="mt-name">미국</div></div>
+                </div>
+              </div>
+            </div>
+            <!-- ask AI -->
+            <div class="ask-box">
+              <div class="ask-title">🤖 더 알고 싶은 게 있나요?</div>
+              <div class="ask-chips">
+                <button class="ask-chip">이승원 선수 누구야?</button>
+                <button class="ask-chip">U-20 역대 성적</button>
+                <button class="ask-chip">미국이 강한 팀이야?</button>
+                <button class="ask-chip">대진표 보여줘</button>
+              </div>
+            </div>
+            <!-- news -->
+            <div class="card">
+              <div class="card-head"><span class="title">관련 뉴스</span><span class="more-link">더보기 ›</span></div>
+              <div class="news-item">
+                <div class="news-thumb">⚽</div>
+                <div class="news-info">
+                  <div class="news-title">이승원 "16강에서 더 강한 모습 보여드리겠다"</div>
+                  <div class="news-meta">스포츠조선 · 1시간 전</div>
+                </div>
+              </div>
+              <div class="news-item">
+                <div class="news-thumb">🏆</div>
+                <div class="news-info">
+                  <div class="news-title">한국 U-20, 역대 최고 성적 노린다…2019 준우승 넘을까</div>
+                  <div class="news-meta">MBC스포츠 · 3시간 전</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="info-col">
+        <div class="type-badge"><span class="dot" style="background:#7C3AED"></span>유형 D — AI 큐레이션형</div>
+        <h3>AI가 이해시켜주는<br>라이트 팬 진입 장벽 제거</h3>
+        <p class="brief">AI 자동 요약으로 축구에 익숙하지 않은 10~20대 신규 팬이 U-20 대표팀을 쉽게 접할 수 있도록 합니다. 대화형 질문 기능으로 자연스러운 정보 탐색을 유도합니다.</p>
+        <div class="tag-list">
+          <span class="tag" style="background:#F3E8FF;color:#7C3AED">AI 요약</span>
+          <span class="tag">라이트 팬</span>
+          <span class="tag">10~20대 U-20 팬</span>
+          <span class="tag">P1 · 단기</span>
+        </div>
+        <div class="detail-grid">
+          <div class="detail-box"><div class="label">목표</div><div class="val">라이트 팬 진입 장벽 제거, 신규 팬 유입</div></div>
+          <div class="detail-box"><div class="label">주요 타깃</div><div class="val">10~20대 · 라이트 팬 · SNS 유입자</div></div>
+          <div class="detail-box"><div class="label">AI 기능</div><div class="val">자동 요약, 대화형 Q&A, 맥락 설명</div></div>
+          <div class="detail-box"><div class="label">U-20 특화</div><div class="val">유망주 소개, 세대 교체 스토리텔링</div></div>
+        </div>
+        <ul class="feature-list">
+          <li>AI 경기 요약 — 초보자도 이해하는 쉬운 설명</li>
+          <li>대화형 Q&A — 선수·규칙·대진 즉각 답변</li>
+          <li>U-20 유망주 자동 하이라이트 카드</li>
+          <li>SNS 공유 최적화 스니펫 자동 생성</li>
+          <li>이용자 관심사 기반 콘텐츠 순서 개인화</li>
+        </ul>
+        <div class="kpi-row">
+          <div class="kpi-box"><div class="kv">+50%</div><div class="kl">신규 10-20대 DAU</div></div>
+          <div class="kpi-box"><div class="kv">+70%</div><div class="kl">Q&A 활성화율</div></div>
+          <div class="kpi-box"><div class="kv">+40%</div><div class="kl">SNS 공유율</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ TYPE E ══════════════════ -->
+<section class="section alt" id="typeE">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag">유형 E</div>
+      <h2>AI 능동 대응형 — 상황을 먼저 파악하는 서비스</h2>
+      <p class="desc">이용자가 묻기 전에 AI가 상황을 파악하고 최적의 정보를 선제적으로 제공합니다. 5단계 상태 전환으로 검색-경기전-경기중-경기후-비시즌을 자동 대응합니다.</p>
+    </div>
+
+    <div class="mockup-row">
+      <div class="phone-col">
+        <div class="phone">
+          <div class="phone-status">
+            <span>9:41</span>
+            <span style="width:80px;height:12px;background:#111;border-radius:8px;display:block;margin:0 auto"></span>
+            <span>📶🔋</span>
+          </div>
+          <div class="phone-screen">
+            <div class="nv-header">
+              <div class="nv-logo-w"><svg width="16" height="16" viewBox="0 0 20 20"><text x="0" y="16" font-family="sans-serif" font-size="16" font-weight="900" fill="white">N</text></svg></div>
+              <div class="nv-search-box"><span class="q">대한민국 축구</span><span class="mic">🎤</span></div>
+              <span class="more">☰</span>
+            </div>
+            <div class="team-scroll">
+              <div class="tc on">🇰🇷 A남자</div>
+              <div class="tc">🇰🇷 A여자</div>
+              <div class="tc">U-23남</div>
+              <div class="tc">U-20남 🔥</div>
+              <div class="tc">U-20여</div>
+            </div>
+            <!-- E alert -->
+            <div class="e-alert">
+              <div class="al-title">⚡ AI가 감지: 오늘 20:00 경기 시작까지 3시간 전</div>
+              <div class="al-txt">대한민국 vs 이라크 · AFC 아시안컵 예선 · 서울 월드컵경기장</div>
+            </div>
+            <!-- AI state card -->
+            <div class="e-state">
+              <div class="e-state-icon">🤖</div>
+              <div class="e-state-info">
+                <div class="label">경기 전 모드 · 상태 2단계</div>
+                <div class="txt">손흥민이 오늘 선발 출전합니다. 최근 3경기 연속골 중이며, 이라크전 역대 전적은 <strong>5승 0패</strong>입니다. 주목할 맞대결 포인트를 정리해드렸습니다.</div>
+              </div>
+            </div>
+            <!-- cta row -->
+            <div class="e-cta-row">
+              <div class="e-cta">경기 알림 설정</div>
+              <div class="e-cta outline">선발 라인업 보기</div>
+            </div>
+            <!-- context -->
+            <div class="e-context">
+              <div class="e-ctx-title">AI 분석 포인트</div>
+              <div class="e-ctx-items">
+                <div class="e-ctx-item"><div class="e-ctx-dot"></div><div class="e-ctx-txt">손흥민 이번 달 5경기 7골 — 최상의 컨디션</div></div>
+                <div class="e-ctx-item"><div class="e-ctx-dot"></div><div class="e-ctx-txt">이라크 최근 5경기 1승 — 원정 약세 패턴</div></div>
+                <div class="e-ctx-item"><div class="e-ctx-dot"></div><div class="e-ctx-txt">홈 경기 최근 12연승 중 — 강한 홈 어드밴티지</div></div>
+                <div class="e-ctx-item"><div class="e-ctx-dot" style="background:var(--nv-yellow)"></div><div class="e-ctx-txt">이강인 경고 1장 누적 — 다음 경기 출전 주의</div></div>
+              </div>
+            </div>
+            <!-- match card -->
+            <div class="card">
+              <div class="card-head"><span class="title">오늘의 경기</span><span class="more-link">상세 정보</span></div>
+              <div class="match-wrap">
+                <div class="match-row">
+                  <div class="mt"><div class="flag">🇰🇷</div><div class="mt-name">대한민국</div></div>
+                  <div class="sc">
+                    <div class="sc-num" style="font-size:18px;letter-spacing:2px">vs</div>
+                    <div class="sc-info">오늘 20:00 KST</div>
+                    <div class="sc-info" style="color:var(--nv-green);font-weight:700">D-DAY</div>
+                  </div>
+                  <div class="mt"><div class="flag">🇮🇶</div><div class="mt-name">이라크</div></div>
+                </div>
+              </div>
+            </div>
+            <!-- related ai questions -->
+            <div class="ask-box">
+              <div class="ask-title">🤖 오늘 경기 AI 분석</div>
+              <div class="ask-chips">
+                <button class="ask-chip">승리 확률은?</button>
+                <button class="ask-chip">예상 라인업</button>
+                <button class="ask-chip">관전 포인트</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="info-col">
+        <div class="type-badge"><span class="dot" style="background:var(--nv-yellow)"></span>유형 E — AI 능동 대응형</div>
+        <h3>묻기 전에 먼저 알려주는<br>AI 능동 서비스</h3>
+        <p class="brief">이용자의 검색 맥락과 시간 정보를 AI가 분석해 최적 상태의 콘텐츠를 선제적으로 제공합니다. 경쟁사에는 없는 네이버만의 Blue Ocean 차별화 포인트입니다.</p>
+        <div class="tag-list">
+          <span class="tag" style="background:#FFF8E6;color:#7A5200">AI 능동</span>
+          <span class="tag">Blue Ocean</span>
+          <span class="tag">전 세그먼트</span>
+          <span class="tag">P1 · 단기~중기</span>
+        </div>
+
+        <!-- 5단계 상태 전환 -->
+        <div class="detail-box" style="margin-bottom:16px">
+          <div class="label" style="margin-bottom:8px">5단계 AI 상태 전환 로직</div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;align-items:flex-start;gap:8px">
+              <div style="width:20px;height:20px;border-radius:50%;background:var(--bg-2);color:var(--text-3);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">1</div>
+              <div style="font-size:11px;color:var(--text-2)"><strong>대기/평시</strong> — 최근 결과·다음 경기 기본 노출</div>
+            </div>
+            <div style="display:flex;align-items:flex-start;gap:8px">
+              <div style="width:20px;height:20px;border-radius:50%;background:#FFF8E6;color:#7A5200;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">2</div>
+              <div style="font-size:11px;color:var(--text-2)"><strong>경기 전 24h</strong> — 프리뷰·예상 라인업·관전 포인트 (현재)</div>
+            </div>
+            <div style="display:flex;align-items:flex-start;gap:8px">
+              <div style="width:20px;height:20px;border-radius:50%;background:#FFECEC;color:#B91C1C;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">3</div>
+              <div style="font-size:11px;color:var(--text-2)"><strong>경기 중 LIVE</strong> — 실시간 스코어·이벤트·모멘텀 전면 전환</div>
+            </div>
+            <div style="display:flex;align-items:flex-start;gap:8px">
+              <div style="width:20px;height:20px;border-radius:50%;background:var(--nv-green-bg);color:#1A7A40;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">4</div>
+              <div style="font-size:11px;color:var(--text-2)"><strong>경기 후 6h</strong> — AI 총평·선수 평점·하이라이트·SNS 반응</div>
+            </div>
+            <div style="display:flex;align-items:flex-start;gap:8px">
+              <div style="width:20px;height:20px;border-radius:50%;background:#EEF5FF;color:var(--nv-blue);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">5</div>
+              <div style="font-size:11px;color:var(--text-2)"><strong>비시즌/대회 간</strong> — 이적 동향·유망주·차기 일정 큐레이션</div>
+            </div>
+          </div>
+        </div>
+
+        <ul class="feature-list">
+          <li>시간 기반 자동 상태 전환 (5단계)</li>
+          <li>AI 선제 분석 카드 — 경기 전 주요 포인트 3가지 자동 생성</li>
+          <li>개인화 알림 — 팀별 구독 + 경기 30분 전 푸시</li>
+          <li>대화형 AI 질의응답 (HyperCLOVA X 연동)</li>
+          <li>U-20 대회 기간 특별 배너 자동 활성화</li>
+        </ul>
+        <div class="kpi-row">
+          <div class="kpi-box"><div class="kv">+90%</div><div class="kl">알림 CTR</div></div>
+          <div class="kpi-box"><div class="kv">3.2x</div><div class="kl">평균 체류시간</div></div>
+          <div class="kpi-box"><div class="kv">+55%</div><div class="kl">재방문율</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ MATRIX TABLE ══════════════════ -->
+<section class="section white" id="matrix">
+  <div class="section-inner">
+    <div class="section-header">
+      <div class="section-tag">시안 비교</div>
+      <h2>5가지 시안 기능 매트릭스</h2>
+      <p class="desc">각 시안이 해결하는 Gap과 우선순위를 한눈에 비교합니다.</p>
+    </div>
+    <div class="matrix-wrap">
+      <table class="matrix-table">
+        <thead>
+          <tr>
+            <th>기능 / 시안</th>
+            <th>A 정보허브</th>
+            <th>B 라이브</th>
+            <th>C 데이터</th>
+            <th>D AI큐레이션</th>
+            <th>E AI능동</th>
+            <th>우선순위</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>5팀 전환 내비게이션</strong></td><td class="cell-y">●</td><td class="cell-y">●</td><td class="cell-y">●</td><td class="cell-y">●</td><td class="cell-y">●</td><td><span class="pri p0">P0</span></td></tr>
+          <tr><td><strong>최근 경기 결과</strong></td><td class="cell-y">●</td><td class="cell-y">●</td><td class="cell-y">●</td><td class="cell-y">●</td><td class="cell-y">●</td><td><span class="pri p0">P0</span></td></tr>
+          <tr><td><strong>다음 경기 일정</strong></td><td class="cell-y">●</td><td class="cell-y">●</td><td class="cell-p">◐</td><td class="cell-y">●</td><td class="cell-y">●</td><td><span class="pri p0">P0</span></td></tr>
+          <tr><td><strong>선수단 정보</strong></td><td class="cell-y">●</td><td class="cell-p">◐</td><td class="cell-y">●</td><td class="cell-p">◐</td><td class="cell-p">◐</td><td><span class="pri p0">P0</span></td></tr>
+          <tr><td><strong>실시간 스코어 LIVE</strong></td><td class="cell-p">◐</td><td class="cell-y">●</td><td class="cell-p">◐</td><td class="cell-n">—</td><td class="cell-y">●</td><td><span class="pri p0">P0</span></td></tr>
+          <tr><td><strong>경기 이벤트 피드</strong></td><td class="cell-n">—</td><td class="cell-y">●</td><td class="cell-n">—</td><td class="cell-n">—</td><td class="cell-y">●</td><td><span class="pri p1">P1</span></td></tr>
+          <tr><td><strong>AI 경기 요약</strong></td><td class="cell-n">—</td><td class="cell-n">—</td><td class="cell-n">—</td><td class="cell-y">●</td><td class="cell-y">●</td><td><span class="pri p1">P1</span></td></tr>
+          <tr><td><strong>대화형 Q&A (AI)</strong></td><td class="cell-n">—</td><td class="cell-n">—</td><td class="cell-n">—</td><td class="cell-y">●</td><td class="cell-y">●</td><td><span class="pri p1">P1</span></td></tr>
+          <tr><td><strong>전술 시각화 (포메이션)</strong></td><td class="cell-n">—</td><td class="cell-p">◐</td><td class="cell-y">●</td><td class="cell-n">—</td><td class="cell-p">◐</td><td><span class="pri p2">P2</span></td></tr>
+          <tr><td><strong>고급 통계 (xG·PPDA)</strong></td><td class="cell-n">—</td><td class="cell-n">—</td><td class="cell-y">●</td><td class="cell-n">—</td><td class="cell-p">◐</td><td><span class="pri p2">P2</span></td></tr>
+          <tr><td><strong>AI 5단계 상태 전환</strong></td><td class="cell-n">—</td><td class="cell-n">—</td><td class="cell-n">—</td><td class="cell-p">◐</td><td class="cell-y">●</td><td><span class="pri p1">P1</span></td></tr>
+          <tr><td><strong>U-20/U-23 전용 특화 콘텐츠</strong></td><td class="cell-p">◐</td><td class="cell-p">◐</td><td class="cell-y">●</td><td class="cell-y">●</td><td class="cell-y">●</td><td><span class="pri p1">P1</span></td></tr>
+          <tr><td><strong>선수 비교 레이더 차트</strong></td><td class="cell-n">—</td><td class="cell-n">—</td><td class="cell-y">●</td><td class="cell-n">—</td><td class="cell-n">—</td><td><span class="pri p3">P3</span></td></tr>
+          <tr><td><strong>개인화 알림 구독</strong></td><td class="cell-n">—</td><td class="cell-y">●</td><td class="cell-n">—</td><td class="cell-p">◐</td><td class="cell-y">●</td><td><span class="pri p1">P1</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top:16px;display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--text-4)">
+      <span><strong style="color:var(--nv-green)">●</strong> 완전 지원</span>
+      <span><strong style="color:var(--nv-yellow)">◐</strong> 부분 지원</span>
+      <span><strong style="color:var(--text-5)">—</strong> 미지원</span>
+      <span><span class="pri p0">P0</span> 즉시</span>
+      <span><span class="pri p1">P1</span> 단기(3~6개월)</span>
+      <span><span class="pri p2">P2</span> 중기(6~12개월)</span>
+      <span><span class="pri p3">P3</span> 장기 검토</span>
+    </div>
+  </div>
+</section>
+    <footer style="background:#fff;border-top:1px solid #E9E9EC;padding:40px 24px;text-align:center;">
+      <div style="font-size:12px;font-weight:700;color:#1C1C1C;margin-bottom:4px;">네이버 축구 국가대표팀 검색 서비스 개선 프로젝트</div>
+      <div style="font-size:11px;color:#8C8C8C;margin-bottom:16px;">디자인 시안 v2.0 · Naver Sports Design System 기반 · 2026</div>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+        <button onclick="switchPage('report')" style="font-size:12px;color:#fff;background:#03C75A;font-weight:700;border:none;cursor:pointer;padding:7px 18px;border-radius:20px;font-family:'Noto Sans KR',sans-serif;">📄 종합 보고서 보기</button>
+        <button onclick="doDownload()" style="font-size:12px;color:#fff;background:#1878FF;font-weight:700;border:none;cursor:pointer;padding:7px 18px;border-radius:20px;font-family:'Noto Sans KR',sans-serif;">⬇ HTML 다운로드</button>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<button class="g-scroll-top" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script>
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   PAGE SWITCHING
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function switchPage(page) {
+  document.querySelectorAll('.page-wrap').forEach(function(p) {
+    p.classList.remove('active');
+  });
+  document.getElementById('tab-report').classList.remove('active');
+  document.getElementById('tab-mockups').classList.remove('active');
+  var el = document.getElementById('page-' + page);
+  if (el) el.classList.add('active');
+  var tab = document.getElementById('tab-' + page);
+  if (tab) tab.classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   DOWNLOAD
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function doDownload() {
+  try {
+    var html = '<!DOCTYPE html>' + document.documentElement.outerHTML;
+    var blob = new Blob([html], {type: 'text/html;charset=utf-8'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'naver_football_improvement_comprehensive.html';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function() {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 500);
+  } catch(e) {
+    alert('다운로드 오류: ' + e.message);
+  }
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   SIDEBAR NAVIGATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function initSidebar() {
+  // Smooth scroll
+  document.querySelectorAll('.sidebar a[href^="#"]').forEach(function(link) {
+    link.addEventListener('click', function(e) {
+      e.preventDefault();
+      var id = this.getAttribute('href').slice(1);
+      var el = document.getElementById(id);
+      if (el) {
+        var top = el.getBoundingClientRect().top + window.pageYOffset - 58;
+        window.scrollTo({ top: top, behavior: 'smooth' });
+      }
+    });
+  });
+
+  // Active highlight on scroll
+  var sidebarLinks = document.querySelectorAll('.sidebar a[href^="#"]');
+  var reportObserver = new IntersectionObserver(function(entries) {
+    entries.forEach(function(entry) {
+      if (entry.isIntersecting) {
+        sidebarLinks.forEach(function(a) {
+          a.style.color = '';
+          a.style.borderLeftColor = '';
+        });
+        var id = entry.target.id;
+        var activeLink = document.querySelector('.sidebar a[href="#' + id + '"]');
+        if (activeLink) {
+          activeLink.style.color = '#03C75A';
+          activeLink.style.borderLeftColor = '#03C75A';
+        }
+      }
+    });
+  }, { threshold: 0.3 });
+
+  document.querySelectorAll('.report-content h2').forEach(function(el, i) {
+    var ids = ['executive-summary','scope','naver-analysis','competitor','trends','gap','direction','design','roadmap','conclusion'];
+    if (ids[i]) {
+      el.id = ids[i];
+      reportObserver.observe(el);
+    }
+  });
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   MOCKUP TAB SWITCHING
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+function switchTab(group, tab) {
+  document.querySelectorAll('[id^="' + group + '-"]').forEach(function(el) {
+    el.classList.remove('on');
+  });
+  var tabsEl = document.getElementById('tabs-' + group);
+  if (tabsEl) {
+    tabsEl.querySelectorAll('.tb').forEach(function(t) {
+      t.classList.remove('on');
+    });
+  }
+  var pane = document.getElementById(group + '-' + tab);
+  if (pane) pane.classList.add('on');
+  if (tabsEl) {
+    tabsEl.querySelectorAll('.tb').forEach(function(t) {
+      var oc = t.getAttribute('onclick') || '';
+      if (oc.indexOf("'" + tab + "'") !== -1) t.classList.add('on');
+    });
+  }
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   INIT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+document.addEventListener('DOMContentLoaded', function() {
+  initSidebar();
+});
+
+document.addEventListener('keydown', function(e) {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.key === '1') switchPage('report');
+  if (e.key === '2') switchPage('mockups');
+});
+
+</script>
+</body>
+</html>
